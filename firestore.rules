@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Regras do Firestore do projeto do app Viagens.
+// Formato dos documentos: docs/firestore.md.
+//
+// Só a conta Google do Deraldo acessa (login Google, e-mail verificado). Dentro de viagens/, o app lê e grava tudo:
+// é a única fonte dos dados, e não há tarefa do Claude gravando por fora (diferente do Provas Inteligentes).
+// Fora de viagens/, nada é liberado.
+//
+// Publicar: console do Firebase → Firestore → Regras → colar este arquivo → Publicar.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function ehDeraldo() {
+      return request.auth != null
+        && request.auth.token.email == 'deraldoalmeidaneto@gmail.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    // A viagem: nome, datas, moedas, fusos, cidades…
+    match /viagens/{viagemId} {
+      allow read: if ehDeraldo();
+      allow create, update: if ehDeraldo()
+        && viagemId.matches('^[a-z0-9][a-z0-9-]{0,59}$')
+        && request.resource.data.nome is string
+        && request.resource.data.inicio is string
+        && request.resource.data.fim is string;
+      allow delete: if ehDeraldo();
+
+      // Dias, hospedagens, trechos, pendências e gastos.
+      match /{colecao}/{itemId} {
+        allow read, delete: if ehDeraldo();
+        allow create, update: if ehDeraldo()
+          && colecao in ['dias', 'hospedagens', 'transportes', 'pendencias', 'gastos']
+          && itemId.matches('^[A-Za-z0-9_-]{1,60}$');
+      }
+    }
+  }
+}

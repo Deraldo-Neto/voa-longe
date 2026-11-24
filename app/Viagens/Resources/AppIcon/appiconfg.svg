@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="456" height="456" viewBox="0 0 456 456" version="1.1" xmlns="http://www.w3.org/2000/svg">
+	<!-- Linha de trem com três estações: o roteiro da viagem. -->
+	<path d="M150 290 C 190 290, 190 170, 228 170 S 266 290, 306 290" fill="none" stroke="#FFFFFF" stroke-width="22" stroke-linecap="round" />
+	<circle cx="150" cy="290" r="26" fill="#FFB547" stroke="#FFFFFF" stroke-width="12" />
+	<circle cx="228" cy="170" r="26" fill="#FFFFFF" />
+	<circle cx="306" cy="290" r="26" fill="#FFFFFF" />
+</svg>

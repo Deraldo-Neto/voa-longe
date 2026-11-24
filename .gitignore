@@ -1,0 +1,16 @@
+# .NET / MAUI
+bin/
+obj/
+*.user
+.vs/
+
+# Assinatura do APK: nunca no repositório (fica nos Secrets do GitHub)
+*.keystore
+*.jks
+*.b64
+
+# Python
+__pycache__/
+
+# Arquivos das viagens (têm códigos de reserva): ficam no aparelho, no Drive ou no chat, não aqui
+dados/
