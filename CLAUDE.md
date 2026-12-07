@@ -1,10 +1,10 @@
-# Viagens
+# Voa Longe
 
 App Android (.NET MAUI + Firebase) para planejar e acompanhar viagens. Leia `docs/projeto.md` antes de qualquer coisa.
 
 - Formato dos dados e do arquivo da viagem (`.json` de importar e exportar): `docs/firestore.md`.
 - Configuração, compilação e telas: `docs/app.md`. O APK só compila no GitHub Actions (aqui o Android SDK é bloqueado).
-- Mudou o formato? Suba `versaoFormato` e atualize juntos `docs/firestore.md`, `app/Viagens/Servicos/Arquivo.cs` e `scripts/validar_viagem.py`.
+- Mudou o formato? Suba `versaoFormato` e atualize juntos `docs/firestore.md`, `app/VoaLonge/Servicos/Arquivo.cs` e `scripts/validar_viagem.py`.
 
 ## Montar o arquivo de uma viagem (planilha → app)
 
@@ -15,4 +15,4 @@ App Android (.NET MAUI + Firebase) para planejar e acompanhar viagens. Leia `doc
 
 ## Testar as telas
 
-As telas (`app/Viagens/Resources/Raw/wwwroot/`) rodam no Chromium com Playwright: sirva a pasta pelo `context.route` e troque `_framework/hybridwebview.js` por uma réplica da ponte (`window.HybridWebView.InvokeDotNet`) que responde com os métodos da `Ponte` (`Paginas/PainelPagina.cs`). Teste no tamanho de celular e de tablet, claro e escuro.
+As telas (`app/VoaLonge/Resources/Raw/wwwroot/`) rodam no Chromium com Playwright: sirva a pasta pelo `context.route` e troque `_framework/hybridwebview.js` por uma réplica da ponte (`window.HybridWebView.InvokeDotNet`) que responde com os métodos da `Ponte` (`Paginas/PainelPagina.cs`). Teste no tamanho de celular e de tablet, claro e escuro.

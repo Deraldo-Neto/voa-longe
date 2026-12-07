@@ -1,7 +1,7 @@
 using Android.App;
 using Android.Content.PM;
 
-namespace Viagens;
+namespace VoaLonge;
 
 [Activity(
     Theme = "@style/Maui.SplashTheme",

@@ -1,4 +1,4 @@
-namespace Viagens.Servicos;
+namespace VoaLonge.Servicos;
 
 public static class Datas
 {

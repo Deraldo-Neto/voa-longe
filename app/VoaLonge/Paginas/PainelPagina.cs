@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using Viagens.Servicos;
+using VoaLonge.Servicos;
 
-namespace Viagens.Paginas;
+namespace VoaLonge.Paginas;
 
 /// <summary>
 /// As telas em HTML (Resources/Raw/wwwroot): o início, com a lista de viagens, e a viagem aberta
@@ -26,7 +26,7 @@ public sealed partial class PainelPagina : ContentPage
         Content = web;
     }
 
-    public static PainelPagina Inicio() => new("inicio.html", "Viagens", null, raiz: true);
+    public static PainelPagina Inicio() => new("inicio.html", "Voa Longe", null, raiz: true);
 
     /// <summary>
     /// Botão voltar do Android: com a folha de edição aberta, só fecha a folha. Na tela inicial, manda o app para

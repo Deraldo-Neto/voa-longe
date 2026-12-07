@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Regras do Firestore do app Viagens (projeto do Firebase "Voa Longe", id voa-bd19a).
+// Regras do Firestore do app Voa Longe (projeto do Firebase "Voa Longe", id voa-bd19a).
 // Formato dos documentos: docs/firestore.md.
 //
 // Só a conta Google do Deraldo acessa (login Google, e-mail verificado). Dentro de viagens/, o app lê e grava tudo:

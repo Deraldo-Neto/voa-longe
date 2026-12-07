@@ -22,8 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      PROJETO: app/Viagens/Viagens.csproj
-      CONFIG_FIREBASE: app/Viagens/google-services.json
+      PROJETO: app/VoaLonge/VoaLonge.csproj
+      CONFIG_FIREBASE: app/VoaLonge/google-services.json
       # A keystore pode ser a mesma do Provas Inteligentes (alias "provas") ou uma nova: aí, crie a variável
       # ANDROID_KEYSTORE_ALIAS em Settings → Secrets and variables → Actions → Variables.
       KEYSTORE_ALIAS: ${{ vars.ANDROID_KEYSTORE_ALIAS || 'provas' }}
@@ -103,16 +103,16 @@ jobs:
           dotnet publish "$PROJETO" "${ARGS[@]}"
           APK=$(find saida -name '*-Signed.apk' | head -1)
           test -n "$APK" || { echo "::error::APK não encontrado"; find saida; exit 1; }
-          cp "$APK" "viagens-$VERSAO.apk"
-          ls -lh "viagens-$VERSAO.apk"
+          cp "$APK" "voa-longe-$VERSAO.apk"
+          ls -lh "voa-longe-$VERSAO.apk"
 
       - name: Publicar na Release
         if: github.event_name != 'pull_request' && env.ASSINAR == '1' && env.CONFIG_REAL == '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: >
-          gh release create "v$VERSAO" "viagens-$VERSAO.apk"
-          --target "$GITHUB_SHA" --title "Viagens $VERSAO"
+          gh release create "v$VERSAO" "voa-longe-$VERSAO.apk"
+          --target "$GITHUB_SHA" --title "Voa Longe $VERSAO"
           --notes "APK compilado do commit $GITHUB_SHA. Baixe o arquivo .apk abaixo e instale no aparelho."
 
       - name: Remover a keystore

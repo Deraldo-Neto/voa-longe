@@ -3,15 +3,15 @@
 	<PropertyGroup>
 		<TargetFrameworks>net10.0-android</TargetFrameworks>
 		<OutputType>Exe</OutputType>
-		<RootNamespace>Viagens</RootNamespace>
+		<RootNamespace>VoaLonge</RootNamespace>
 		<UseMaui>true</UseMaui>
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 
-		<ApplicationTitle>Viagens</ApplicationTitle>
+		<ApplicationTitle>Voa Longe</ApplicationTitle>
 		<!-- Precisa ser igual ao package_name do google-services.json e ao app Android cadastrado no Firebase. -->
-		<ApplicationId>com.deraldoneto.viagens</ApplicationId>
+		<ApplicationId>com.deraldoneto.voalonge</ApplicationId>
 
 		<!-- O GitHub Actions sobrescreve as duas versões a cada compilação (número da execução). -->
 		<ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>

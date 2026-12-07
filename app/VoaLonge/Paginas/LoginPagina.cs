@@ -1,6 +1,6 @@
-using Viagens.Servicos;
+using VoaLonge.Servicos;
 
-namespace Viagens.Paginas;
+namespace VoaLonge.Paginas;
 
 public sealed class LoginPagina : ContentPage
 {
@@ -11,7 +11,7 @@ public sealed class LoginPagina : ContentPage
 
     public LoginPagina()
     {
-        Title = "Viagens";
+        Title = "Voa Longe";
 
         botaoEntrar = new Button { Text = "Entrar com Google" };
         botaoEntrar.Clicked += async (_, _) => await EntrarAsync();
@@ -26,7 +26,7 @@ public sealed class LoginPagina : ContentPage
             Children =
             {
                 new Label { Text = "✈️", FontSize = 48, HorizontalTextAlignment = TextAlignment.Center },
-                new Label { Text = "Viagens", FontSize = 24, HorizontalTextAlignment = TextAlignment.Center },
+                new Label { Text = "Voa Longe", FontSize = 24, HorizontalTextAlignment = TextAlignment.Center },
                 new Label
                 {
                     Text = "Roteiro, hotéis, trens, gastos e pendências, também sem internet.",

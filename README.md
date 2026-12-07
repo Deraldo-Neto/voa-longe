@@ -1,4 +1,4 @@
-# Viagens
+# Voa Longe
 
 App Android para planejar e acompanhar viagens: roteiro dia a dia, hospedagens, transporte, gastos e pendências, também sem internet.
 

@@ -6,7 +6,7 @@ using Firebase.Auth;
 using Google.Android.Libraries.Identity.GoogleId;
 using Plugin.Firebase.Auth;
 
-namespace Viagens.Servicos;
+namespace VoaLonge.Servicos;
 
 /// <summary>
 /// Login Google pelo Credential Manager do Android, entregue ao Firebase Auth (igual ao Provas Inteligentes).

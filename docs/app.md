@@ -8,8 +8,8 @@
 
 ## 1. Visão geral
 
-- **Projeto:** `app/Viagens/`, .NET MAUI 10, só Android (`net10.0-android`, ARM de 64 bits, Android 7 ou mais novo, porque o Firebase Auth 24 exige a API 24).
-- **Pacote (ApplicationId):** `com.deraldoneto.viagens`. Precisa ser igual no `.csproj`, no app Android cadastrado no Firebase e no `google-services.json`.
+- **Projeto:** `app/VoaLonge/`, .NET MAUI 10, só Android (`net10.0-android`, ARM de 64 bits, Android 7 ou mais novo, porque o Firebase Auth 24 exige a API 24).
+- **Pacote (ApplicationId):** `com.deraldoneto.voalonge`. Precisa ser igual no `.csproj`, no app Android cadastrado no Firebase e no `google-services.json`.
 - **Firebase:** projeto próprio, separado do Provas Inteligentes: **Voa Longe**, id `voa-bd19a` ([console](https://console.firebase.google.com/project/voa-bd19a/overview)).
   - `Plugin.Firebase.Auth` 5.0.1 inicializa o Firebase e guarda o login.
   - **Login Google** pelo **Credential Manager** do Android (`Platforms/Android/LoginGoogle.cs`), entregue ao Firebase Auth. Igual ao Provas.
@@ -51,38 +51,38 @@ No [console do Firebase](https://console.firebase.google.com), com a mesma conta
 
 ```bash
 SENHA=$(openssl rand -base64 32 | tr -d '/+=' | cut -c1-24)
-keytool -genkeypair -keystore viagens.keystore -alias viagens -keyalg RSA -keysize 4096 \
+keytool -genkeypair -keystore voalonge.keystore -alias voalonge -keyalg RSA -keysize 4096 \
   -validity 10000 -storepass "$SENHA" -keypass "$SENHA" -dname "CN=Deraldo Neto, C=BR"
-keytool -list -v -keystore viagens.keystore -alias viagens -storepass "$SENHA" | grep -E "SHA1|SHA256"
-base64 -w0 viagens.keystore > viagens.b64
+keytool -list -v -keystore voalonge.keystore -alias voalonge -storepass "$SENHA" | grep -E "SHA1|SHA256"
+base64 -w0 voalonge.keystore > voalonge.b64
 echo "$SENHA" > senha.txt
-cloudshell download viagens.keystore
+cloudshell download voalonge.keystore
 cloudshell download senha.txt
-cloudshell edit viagens.b64 senha.txt
+cloudshell edit voalonge.b64 senha.txt
 ```
 
-Nesse caso, o alias é `viagens`: no GitHub, crie também a **variável** `ANDROID_KEYSTORE_ALIAS` = `viagens` (passo 2.4). Guarde o `viagens.keystore` e o `senha.txt` num lugar seguro e particular: sem eles, uma versão nova só instala desinstalando a anterior.
+Nesse caso, o alias é `voalonge`: no GitHub, crie também a **variável** `ANDROID_KEYSTORE_ALIAS` = `voalonge` (passo 2.4). Guarde o `voalonge.keystore` e o `senha.txt` num lugar seguro e particular: sem eles, uma versão nova só instala desinstalando a anterior.
 
 ### 2.3 Cadastrar o app Android no Firebase
 
 No projeto `voa-bd19a`:
 
 1. **Configurações do projeto** (engrenagem; [link](https://console.firebase.google.com/project/voa-bd19a/settings/general)) → **Seus apps** → **Adicionar app** → **Android**.
-2. **Nome do pacote:** `com.deraldoneto.viagens`. **Apelido:** Viagens. **SHA-1:** o do passo 2.2.
+2. **Nome do pacote:** `com.deraldoneto.voalonge`. **Apelido:** Voa Longe. **SHA-1:** o do passo 2.2.
 3. Depois de criado, no mesmo app, **Adicionar impressão digital** e cole também o **SHA-256**.
 4. **Baixe o `google-services.json`.** Baixe só depois de cadastrar o SHA-1, com o login Google já ativado (passo 2.1), para o arquivo trazer o cliente OAuth do tipo web, que o login usa.
-5. Coloque o arquivo em `app/Viagens/google-services.json`: no GitHub, abra a pasta `app/Viagens`, **Add file** → **Upload files** (ou mande o arquivo para o Claude). Ele não é segredo: vai dentro de todo APK, e quem protege os dados são as regras do Firestore.
+5. Coloque o arquivo em `app/VoaLonge/google-services.json`: no GitHub, abra a pasta `app/VoaLonge`, **Add file** → **Upload files** (ou mande o arquivo para o Claude). Ele não é segredo: vai dentro de todo APK, e quem protege os dados são as regras do Firestore.
 
 ### 2.4 Secrets do GitHub
 
-No repositório `viagens`: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+No repositório `voa-longe`: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
 
 | Nome | Valor |
 | :- | :- |
 | `ANDROID_KEYSTORE_BASE64` | conteúdo do `.b64` (uma linha só) |
 | `ANDROID_KEYSTORE_PASSWORD` | conteúdo do `senha.txt` |
 
-Só com a keystore nova: na aba **Variables**, **New repository variable** `ANDROID_KEYSTORE_ALIAS` = `viagens`. Com a do Provas, não precisa: o padrão é `provas`.
+Só com a keystore nova: na aba **Variables**, **New repository variable** `ANDROID_KEYSTORE_ALIAS` = `voalonge`. Com a do Provas, não precisa: o padrão é `provas`.
 
 Depois, no Cloud Shell: `rm -f *.keystore *.b64 senha.txt`.
 

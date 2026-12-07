@@ -1,4 +1,4 @@
-# Viagens: documento do projeto
+# Voa Longe: documento do projeto
 
 > **Como usar este documento:** ao abrir uma sessão nova com o Claude, peça para ele ler `docs/projeto.md` antes de qualquer coisa. Ele é atualizado a cada decisão.
 
@@ -102,7 +102,7 @@ Formato completo em **`docs/firestore.md`**. Resumo:
 | Decisão | Motivo |
 | :- | :- |
 | App Android em .NET MAUI, como o Provas | "Fica mais bem feito" (escolha do Deraldo, 24/11/2026). Mesma arquitetura já testada no aparelho |
-| Repositório novo, `Deraldo-Neto/viagens` | Projeto separado do Provas |
+| Nome **Voa Longe** (o app, o projeto do Firebase e o repositório `Deraldo-Neto/voa-longe`) | Escolha do Deraldo, 07/12/2026. Pacote Android `com.deraldoneto.voalonge` |
 | Firebase em projeto novo | Regras, cota e configuração separadas; um app não afeta o outro |
 | Só a conta do Deraldo | Escolha do Deraldo. Compartilhar a viagem com outra pessoa fica para depois (seção 9) |
 | Telas em HTML (HybridWebView), com o visual da página do Claude | Reaproveita a página "Viagem ao Japão 2027", já aprovada, e a ponte do Provas |
@@ -146,7 +146,7 @@ docs/app.md                        ← configuração, compilação e o que cada
 firestore.rules                    ← regras de segurança
 scripts/validar_viagem.py          ← confere o arquivo da viagem antes de importar
 migracao/converter_pagina_claude.py ← converte o export da página "Viagem ao Japão 2027"
-app/Viagens/                       ← solução .NET MAUI
+app/VoaLonge/                       ← solução .NET MAUI
 app/ci/                            ← google-services de exemplo, só para o CI compilar
 .github/workflows/android.yml      ← compilação e assinatura do APK
 ```

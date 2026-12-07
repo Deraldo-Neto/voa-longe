@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
-namespace Viagens.Servicos;
+namespace VoaLonge.Servicos;
 
 /// <summary>
 /// O arquivo da viagem (JSON, formato em docs/firestore.md, seção "Arquivo de importação"): o mesmo para importar

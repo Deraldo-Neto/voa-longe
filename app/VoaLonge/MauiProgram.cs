@@ -1,10 +1,10 @@
 using Microsoft.Maui.LifecycleEvents;
-using Viagens.Servicos;
+using VoaLonge.Servicos;
 #if ANDROID
 using Plugin.Firebase.Core.Platforms.Android;
 #endif
 
-namespace Viagens;
+namespace VoaLonge;
 
 public static class MauiProgram
 {

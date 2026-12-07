@@ -1,6 +1,6 @@
-using Viagens.Paginas;
+using VoaLonge.Paginas;
 
-namespace Viagens;
+namespace VoaLonge;
 
 public sealed class App : Application
 {

@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Android.Gms.Extensions;
 using Firebase.Firestore;
 
-namespace Viagens.Servicos;
+namespace VoaLonge.Servicos;
 
 /// <summary>
 /// Leitura e gravação no Firestore pelo SDK nativo, com os documentos como JSON (formato em docs/firestore.md).
