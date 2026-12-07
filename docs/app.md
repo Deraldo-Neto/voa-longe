@@ -10,7 +10,7 @@
 
 - **Projeto:** `app/Viagens/`, .NET MAUI 10, só Android (`net10.0-android`, ARM de 64 bits, Android 7 ou mais novo, porque o Firebase Auth 24 exige a API 24).
 - **Pacote (ApplicationId):** `com.deraldoneto.viagens`. Precisa ser igual no `.csproj`, no app Android cadastrado no Firebase e no `google-services.json`.
-- **Firebase:** projeto próprio, separado do Provas Inteligentes.
+- **Firebase:** projeto próprio, separado do Provas Inteligentes: **Voa Longe**, id `voa-bd19a` ([console](https://console.firebase.google.com/project/voa-bd19a/overview)).
   - `Plugin.Firebase.Auth` 5.0.1 inicializa o Firebase e guarda o login.
   - **Login Google** pelo **Credential Manager** do Android (`Platforms/Android/LoginGoogle.cs`), entregue ao Firebase Auth. Igual ao Provas.
   - **Firestore pelo SDK nativo** (`Platforms/Android/ViagemDados.cs`): os documentos entram e saem como JSON, no formato do `docs/firestore.md`. Sem banco local: o cache offline do Firestore guarda o que foi lido e enfileira o que foi gravado sem internet, mesmo com o app fechado.
@@ -27,11 +27,11 @@ Nenhuma senha ou chave passa pelo chat nem pelo repositório.
 
 No [console do Firebase](https://console.firebase.google.com), com a mesma conta Google do Provas:
 
-1. **Adicionar projeto.** Nome: `viagens` (o id sugerido pode vir com um sufixo, como `viagens-1a2b3`: tanto faz). Sem Google Analytics.
+1. **Adicionar projeto.** Sem Google Analytics. ✅ Criado em 07/12/2026: nome **Voa Longe**, id `voa-bd19a`.
 2. **Plano Spark** (gratuito, sem cartão). Uma pessoa fica muito longe dos limites (50 mil leituras e 20 mil gravações por dia).
 3. **Firestore Database** → **Criar banco de dados** → edição **Standard**, local `southamerica-east1` (São Paulo) → **modo de produção**.
 4. **Authentication** → **Vamos começar** → **Login com o Google** → ativar, com o seu e-mail de suporte → Salvar.
-5. **Regras do Firestore:** Firestore → **Regras** → cole o `firestore.rules` deste repositório → **Publicar**. As regras liberam só a sua conta Google.
+5. **Regras do Firestore:** Firestore → **Regras** ([link](https://console.firebase.google.com/project/voa-bd19a/firestore/rules)) → cole o `firestore.rules` deste repositório → **Publicar**. As regras liberam só a sua conta Google.
 
 ### 2.2 Keystore (assinatura do APK)
 
@@ -65,9 +65,9 @@ Nesse caso, o alias é `viagens`: no GitHub, crie também a **variável** `ANDRO
 
 ### 2.3 Cadastrar o app Android no Firebase
 
-No projeto novo:
+No projeto `voa-bd19a`:
 
-1. **Configurações do projeto** (engrenagem) → **Seus apps** → **Adicionar app** → **Android**.
+1. **Configurações do projeto** (engrenagem; [link](https://console.firebase.google.com/project/voa-bd19a/settings/general)) → **Seus apps** → **Adicionar app** → **Android**.
 2. **Nome do pacote:** `com.deraldoneto.viagens`. **Apelido:** Viagens. **SHA-1:** o do passo 2.2.
 3. Depois de criado, no mesmo app, **Adicionar impressão digital** e cole também o **SHA-256**.
 4. **Baixe o `google-services.json`.** Baixe só depois de cadastrar o SHA-1, com o login Google já ativado (passo 2.1), para o arquivo trazer o cliente OAuth do tipo web, que o login usa.

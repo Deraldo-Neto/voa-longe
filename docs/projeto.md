@@ -3,7 +3,7 @@
 > **Como usar este documento:** ao abrir uma sessão nova com o Claude, peça para ele ler `docs/projeto.md` antes de qualquer coisa. Ele é atualizado a cada decisão.
 
 - **Última atualização:** 24/11/2026
-- **Status:** código da v1 pronto (app, regras, workflow e o arquivo da viagem do Japão). Falta a configuração única (Firebase novo, keystore e secrets, seção 2 do `docs/app.md`), a primeira compilação e o teste no aparelho.
+- **Status:** código da v1 pronto (app, regras, workflow e o arquivo da viagem do Japão). Projeto do Firebase criado em 07/12/2026: **Voa Longe**, id `voa-bd19a`. Falta o resto da configuração única (keystore, app Android e secrets, seção 2 do `docs/app.md`), a primeira compilação e o teste no aparelho.
 
 ---
 
@@ -53,7 +53,7 @@ flowchart LR
 ```
 
 - **App:** .NET MAUI (C#), só Android, igual ao Provas. As telas são HTML dentro do app (`wwwroot/`); o C# faz o login, o Firestore, os arquivos e os links (`Paginas/PainelPagina.cs`, classe `Ponte`).
-- **Firebase (plano Spark, gratuito):** projeto próprio, com o Firestore e o login Google. Só a conta Google do Deraldo acessa (`firestore.rules`).
+- **Firebase (plano Spark, gratuito):** projeto próprio, **Voa Longe** (id `voa-bd19a`), com o Firestore e o login Google. Só a conta Google do Deraldo acessa (`firestore.rules`).
 - **Sem tarefas do Claude** gravando no Firestore, por enquanto: o caminho do Claude é o arquivo da viagem. Se fizer falta, dá para dar ao Claude a mesma conta de serviço do Provas (script REST, seção 7 do `docs/projeto.md` de lá) e ele passa a ler e gravar a viagem direto.
 - **Compilação:** GitHub Actions, com a keystore fixa nos Secrets. O APK sai numa Release.
 
@@ -130,7 +130,7 @@ Formato completo em **`docs/firestore.md`**. Resumo:
 
 1. ✅ Código da v1: app, telas, regras, workflow, formato dos dados, conversor da página do Claude e validador.
 2. ✅ Viagem do Japão convertida para o arquivo da viagem (21 dias, 6 hospedagens, 7 trechos, 39 pendências) e validada.
-3. Configuração única (seção 2 do `docs/app.md`): projeto no Firebase, regras, keystore, app Android com o SHA-1, `google-services.json` e secrets.
+3. Configuração única (seção 2 do `docs/app.md`): ✅ projeto no Firebase (`voa-bd19a`, 07/12); regras, keystore, app Android com o SHA-1, `google-services.json` e secrets.
 4. Primeira compilação pelo GitHub Actions e instalação.
 5. Teste no aparelho: login, importar o arquivo do Japão, editar sem internet e conferir que sincroniza depois.
 6. Conferir os itens da seção 9.
