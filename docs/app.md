@@ -112,8 +112,62 @@ Depois, no Cloud Shell: `rm -f *.keystore *.b64 senha.txt`.
    - **Gastos:** o total de hospedagem e transporte, o total dos gastos lançados (convertidos pela cotação) e a cotação (**Atualizar**). O formulário lança um gasto em moeda local ou de casa, com categoria, forma de pagamento e dia (durante a viagem, já vem no dia de hoje). Embaixo, os lançamentos por dia (com **Editar**), os totais por categoria e o gráfico por dia (tocar numa barra abre o dia).
    - **Pendências:** quantas foram resolvidas, os filtros (abertas, resolvidas, todas), a lista por tipo, com o dia (tocar abre o dia no roteiro), e o formulário para uma nova.
    - **Ajustes:** os dados da viagem (**Editar**), as **cidades** (nome local, leitura, nome em letras latinas e cor de cada uma), **Exportar arquivo** (gera o `.json` e abre o compartilhar do Android) e **Apagar a viagem** (dois toques).
-4. **Folha de edição** (`abrirFolha`, em `comum.js`): o formulário que sobe por cima da tela, com **Salvar**, **Cancelar** e **Apagar** (dois toques). O botão voltar do Android fecha a folha antes de sair da tela.
-5. **Sem internet:** a tela avisa que está mostrando o que está no aparelho. O que for gravado fica na fila e vai para a nuvem quando a conexão voltar ("Salvo. Sem internet: vai para a nuvem quando a conexão voltar.").
-6. **Visual:** veio da página "Viagem ao Japão 2027" que o Claude fez antes do app (`estilo.css`), com o modo escuro do aparelho. O layout se ajusta ao celular e ao tablet.
+4. **Perguntar ao Claude** (✨ **Perguntar**, em cada pendência, no roteiro e na aba Pendências): abre a folha com a pendência e uma caixa opcional para a pergunta (vazia = "como resolvo esta pendência?"). O app grava a conversa em `viagens/{id}/perguntas` e chama a tarefa PERGUNTAR pelo gatilho de API (`Servicos/GatilhoClaude.cs`). A tarefa lê a viagem inteira, pesquisa na web e grava a resposta na conversa, em alguns minutos.
+   - Embaixo da pendência: "O Claude está pesquisando" enquanto espera (a tela confere a cada 15 s), depois **Ver a resposta do Claude**, com as fontes, a caixa para **continuar a conversa** e **Apagar a conversa** (dois toques). Com mais de 15 minutos sem resposta, ou se a tarefa gravou um erro, aparece **Pedir de novo**.
+   - Sem internet, a pergunta fica no aparelho e o pedido sai quando a viagem abrir de novo com internet.
+   - A configuração (conta de serviço, ambiente, tarefa e `config/app`) está na seção 5.
+5. **Folha de edição** (`abrirFolha`, em `comum.js`): o formulário que sobe por cima da tela, com **Salvar**, **Cancelar** e **Apagar** (dois toques). O botão voltar do Android fecha a folha antes de sair da tela.
+6. **Sem internet:** a tela avisa que está mostrando o que está no aparelho. O que for gravado fica na fila e vai para a nuvem quando a conexão voltar ("Salvo. Sem internet: vai para a nuvem quando a conexão voltar.").
+7. **Visual:** veio da página "Viagem ao Japão 2027" que o Claude fez antes do app (`estilo.css`), com o modo escuro do aparelho. O layout se ajusta ao celular e ao tablet.
 
 **Testes das telas:** as páginas rodam no Chromium (Playwright) com uma réplica da ponte do C#, com a viagem do Japão, em tamanho de celular e de tablet, no modo claro e no escuro, antes e durante a viagem.
+
+---
+
+## 5. Perguntas ao Claude: configuração única
+
+O botão ✨ **Perguntar** chama uma **tarefa do Claude** (rotina com gatilho de API), como a CORRIGIR do Provas Inteligentes: sem custo além da assinatura do Claude. Quatro passos, uma vez só. Nenhuma chave ou token passa pelo chat.
+
+### 5.1 Conta de serviço (Cloud Shell)
+
+A tarefa lê a viagem e grava a resposta pelo `scripts/firestore.py`, com uma conta de serviço que só tem acesso ao Firestore. No [Cloud Shell](https://shell.cloud.google.com):
+
+```bash
+gcloud config set project voa-bd19a
+SA=claude-tarefas@voa-bd19a.iam.gserviceaccount.com
+gcloud iam service-accounts create claude-tarefas --display-name="Claude (tarefa PERGUNTAR)"
+gcloud projects add-iam-policy-binding voa-bd19a --member="serviceAccount:$SA" --role=roles/datastore.user --condition=None
+gcloud iam service-accounts keys create chave.json --iam-account=$SA
+base64 -w0 chave.json > chave.b64 && rm chave.json
+cloudshell edit chave.b64
+```
+
+Se o `gcloud` perguntar se pode ativar uma API (IAM), responda `y`. Deixe o `chave.b64` aberto: ele vai para o passo 5.2.
+
+### 5.2 Ambiente de nuvem do Claude
+
+Em [claude.ai/code](https://claude.ai/code), no menu de ambientes (no topo de uma sessão), crie um ambiente novo:
+
+- **Nome:** Voa Longe.
+- **Acesso à rede:** Personalizado, com `firestore.googleapis.com` e `oauth2.googleapis.com` (mais a lista padrão de gerenciadores de pacotes). A busca na web da tarefa não depende dessa lista.
+- **Variáveis de ambiente:**
+  - `FIREBASE_PROJECT_ID` = `voa-bd19a`
+  - `FIREBASE_SA_KEY` = o conteúdo do `chave.b64` (uma linha só)
+
+Depois, no Cloud Shell: `rm chave.b64`. Para trocar a chave um dia, apague a atual (`gcloud iam service-accounts keys list --iam-account=$SA` e `keys delete <id>`) e repita os dois últimos comandos do 5.1.
+
+### 5.3 A tarefa PERGUNTAR
+
+Só dá para criar pela web, em [claude.ai/code/routines](https://claude.ai/code/routines) (criada pelo chat, a tarefa fica sem o repositório):
+
+- **Nome:** Voa Longe: PERGUNTAR. **Repositório:** `Deraldo-Neto/voa-longe`. **Ambiente:** Voa Longe. **Modelo:** Opus 5.5 (escolha de forma explícita).
+- **Prompt:** o bloco "Prompt salvo na tarefa" do `tarefas/perguntar.md`.
+- **Gatilho:** API. Gere o token e **copie na hora**: ele aparece uma vez só. Copie também a URL (`https://api.anthropic.com/v1/claude_code/routines/<id>/fire`).
+
+### 5.4 O gatilho no Firestore
+
+No [Firestore do projeto](https://console.firebase.google.com/project/voa-bd19a/firestore/databases/-default-/data): **Iniciar coleção** `config` → documento `app` → campo `gatilhoClaude` do tipo **map**, com dois campos de texto: `url` e `token` (os do passo 5.3).
+
+Por fim, publique as **regras** atualizadas (`firestore.rules`, que agora liberam a leitura de `config/app` e as `perguntas`): Firestore → Regras → colar → Publicar.
+
+**Teste:** no app, ✨ **Perguntar** numa pendência. Em claude.ai/code aparece uma sessão nova da tarefa; a resposta chega ao app em alguns minutos.

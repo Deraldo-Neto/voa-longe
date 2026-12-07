@@ -32,6 +32,8 @@ viagens/{viagemId}/hospedagens/{id}
 viagens/{viagemId}/transportes/{id}      ← um trecho (voo, trem, ônibus…)
 viagens/{viagemId}/pendencias/{id}
 viagens/{viagemId}/gastos/{id}
+viagens/{viagemId}/perguntas/{id}        ← uma conversa com o Claude (o ✨ Perguntar de uma pendência)
+config/app                               ← o gatilho da tarefa PERGUNTAR (só leitura no app)
 ```
 
 ### `viagens/{viagemId}`
@@ -120,11 +122,33 @@ Um voo que sai de madrugada (antes das 6h) aparece também no dia anterior, onde
 
 Os gastos em moeda local são convertidos para a moeda de casa pela `cotacao` atual da viagem (não pela do dia do gasto).
 
+### `perguntas/{id}`
+
+Uma conversa com o Claude sobre uma pendência. O app cria a conversa e acrescenta as mensagens do Deraldo; a tarefa PERGUNTAR (`tarefas/perguntar.md`) acrescenta as respostas.
+
+| Campo | Tipo | Observação |
+| :- | :- | :- |
+| `titulo` | texto | O texto da pendência na hora da pergunta |
+| `pendenciaId` | texto ou `null` | A pendência; a conversa aparece embaixo dela |
+| `data` | data ou `null` | O dia da pendência |
+| `status` | texto | `aguardando` (o app grava a cada mensagem), `respondida` ou `erro` (a tarefa grava) |
+| `mensagens` | lista | Em ordem: `{ "autor": "eu" ou "claude", "texto", "em", "fontes" }`. O texto vazio do `eu` quer dizer "como resolvo esta pendência?". O do Claude é Markdown simples (parágrafos, listas, negrito, links). `fontes`, só no Claude: `[{ "titulo", "url" }]` |
+| `erro` | texto ou `null` | O motivo, quando a tarefa não conseguiu responder |
+| `criadaEm`, `atualizadaEm`, `respondidaEm` | data e hora | |
+
+### `config/app`
+
+Gravado à mão no console do Firebase (seção 5 do `docs/app.md`). O app só lê, direto do servidor.
+
+| Campo | Tipo | Observação |
+| :- | :- | :- |
+| `gatilhoClaude` | mapa | `{ "url": "https://api.anthropic.com/v1/claude_code/routines/<id>/fire", "token": "…" }`: o gatilho de API da tarefa PERGUNTAR. O app manda só `viagem/pergunta` |
+
 ---
 
 ## 3. Arquivo da viagem (importar e exportar)
 
-Um JSON com a viagem e as coleções em listas. Cada item leva o `id` (nos dias, pode faltar: vale a data; nos outros, o app cria `h001`, `t001`… para os que vierem sem).
+Um JSON com a viagem e as coleções em listas (as cinco da viagem e, se houver, as `perguntas`). Cada item leva o `id` (nos dias, pode faltar: vale a data; nos outros, o app cria `h001`, `t001`… para os que vierem sem).
 
 ```json
 {

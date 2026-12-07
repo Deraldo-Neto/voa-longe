@@ -36,6 +36,7 @@ Um app Android para planejar e acompanhar viagens, começando pela **viagem ao J
 7. Pendências por tipo e por dia, com filtros.
 8. Ajustes: dados da viagem, nome local e cor das cidades, exportar e apagar.
 9. Offline: leitura do cache e gravação na fila do Firestore.
+10. **Perguntar ao Claude** (07/12/2026): em cada pendência, o ✨ **Perguntar** manda a pergunta, com a viagem inteira como contexto, para a tarefa PERGUNTAR, que pesquisa na web e responde embaixo da pendência, em alguns minutos. Dá para continuar a conversa.
 
 Telas em detalhe: seção 4 do `docs/app.md`.
 
@@ -49,12 +50,15 @@ flowchart LR
   J -->|Importar| A["App Android<br/>.NET MAUI + HybridWebView<br/>(cache offline do Firestore)"]
   A <-->|lê e grava| F[("Firebase<br/>Firestore + Auth<br/>plano Spark")]
   A -->|Exportar| J
+  A -->|"POST /fire (viagem/pergunta)"| T["Claude: tarefa PERGUNTAR<br/>gatilho de API"]
+  T <-->|lê a viagem, grava a resposta| F
   GH["GitHub Actions"] -->|APK assinado na Release| A
 ```
 
 - **App:** .NET MAUI (C#), só Android, igual ao Provas. As telas são HTML dentro do app (`wwwroot/`); o C# faz o login, o Firestore, os arquivos e os links (`Paginas/PainelPagina.cs`, classe `Ponte`).
 - **Firebase (plano Spark, gratuito):** projeto próprio, **Voa Longe** (id `voa-bd19a`), com o Firestore e o login Google. Só a conta Google do Deraldo acessa (`firestore.rules`).
-- **Sem tarefas do Claude** gravando no Firestore, por enquanto: o caminho do Claude é o arquivo da viagem. Se fizer falta, dá para dar ao Claude a mesma conta de serviço do Provas (script REST, seção 7 do `docs/projeto.md` de lá) e ele passa a ler e gravar a viagem direto.
+- **Tarefa PERGUNTAR do Claude** (`tarefas/perguntar.md`): responde às perguntas das pendências. O app chama pelo gatilho de API (URL e token em `config/app`, como a CORRIGIR do Provas) mandando só `viagem/pergunta`; a tarefa lê a viagem com uma conta de serviço (`scripts/firestore.py` e `scripts/pergunta.py`), pesquisa na web e grava a resposta. Ela só responde: não muda a viagem. Configuração: seção 5 do `docs/app.md`.
+- **Montar ou revisar a viagem inteira** continua pelo arquivo da viagem (seção 5).
 - **Compilação:** GitHub Actions, com a keystore fixa nos Secrets. O APK sai numa Release.
 
 ---
@@ -113,6 +117,8 @@ Formato completo em **`docs/firestore.md`**. Resumo:
 | Dia da viagem pelo fuso do destino | Em Tóquio, o "hoje" muda 12 horas antes de Brasília |
 | Valores em moeda de casa; gastos na moeda de cada lançamento, convertidos pela cotação atual | Simples, e a cotação se atualiza em um lugar só |
 | O "7º em Tokyo" e o número do dia calculados pelo app | Não ficam errados quando um dia muda |
+| Perguntas ao Claude por uma tarefa com gatilho de API, e não pela API paga | Escolha do Deraldo (07/12/2026): sem custo além da assinatura, com busca na web. A resposta leva alguns minutos em vez de segundos |
+| A tarefa PERGUNTAR só responde, sem mudar a viagem | Quem decide o roteiro é o Deraldo; a resposta diz o que mudar e onde |
 
 ---
 
@@ -134,6 +140,7 @@ Formato completo em **`docs/firestore.md`**. Resumo:
 4. ✅ Primeira compilação pelo GitHub Actions: APK assinado na Release `v0.1.4` (07/12). Falta instalar.
 5. Teste no aparelho: login, importar o arquivo do Japão, editar sem internet e conferir que sincroniza depois.
 6. Conferir os itens da seção 9.
+7. Perguntas ao Claude (07/12): ✅ app, scripts e instruções da tarefa. Falta a configuração da seção 5 do `docs/app.md` (conta de serviço, ambiente, tarefa e `config/app`) e o primeiro teste.
 
 ---
 
@@ -145,6 +152,9 @@ docs/firestore.md                  ← formato dos dados e do arquivo da viagem
 docs/app.md                        ← configuração, compilação e o que cada tela faz
 firestore.rules                    ← regras de segurança
 scripts/validar_viagem.py          ← confere o arquivo da viagem antes de importar
+scripts/firestore.py               ← Firestore pela API REST, com a conta de serviço (tarefa PERGUNTAR)
+scripts/pergunta.py                ← lê a pergunta com o contexto da viagem e grava a resposta
+tarefas/perguntar.md               ← instruções e prompt da tarefa PERGUNTAR
 migracao/converter_pagina_claude.py ← converte o export da página "Viagem ao Japão 2027"
 app/VoaLonge/                       ← solução .NET MAUI
 app/ci/                            ← google-services de exemplo, só para o CI compilar

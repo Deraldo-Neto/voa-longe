@@ -22,7 +22,8 @@ public sealed partial class PainelPagina : ContentPage
         if (raiz)
             NavigationPage.SetHasBackButton(this, false);
         web = new HybridWebView { HybridRoot = "wwwroot", DefaultFile = arquivo };
-        web.SetInvokeJavaScriptTarget(new Ponte(this, App.Servico<ViagemDados>(), App.Servico<ILoginGoogle>(), viagemId));
+        web.SetInvokeJavaScriptTarget(new Ponte(this, App.Servico<ViagemDados>(), App.Servico<ILoginGoogle>(),
+            App.Servico<GatilhoClaude>(), viagemId));
         Content = web;
     }
 
@@ -76,7 +77,7 @@ public sealed partial class PainelPagina : ContentPage
         }
     }
 
-    [GeneratedRegex("^(dias|hospedagens|transportes|pendencias|gastos)$")]
+    [GeneratedRegex("^(dias|hospedagens|transportes|pendencias|gastos|perguntas)$")]
     private static partial Regex Colecao();
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9]{0,40}$")]
@@ -87,7 +88,7 @@ public sealed partial class PainelPagina : ContentPage
     /// caracteres fora do ASCII escapados (\uXXXX): a ponte do MAUI manda os parâmetros num cabeçalho HTTP, que
     /// só aceita Latin-1 (mesma solução do Provas Inteligentes, função jsonAscii do comum.js).
     /// </summary>
-    public sealed class Ponte(PainelPagina pagina, ViagemDados dados, ILoginGoogle login, string? viagemAberta)
+    public sealed class Ponte(PainelPagina pagina, ViagemDados dados, ILoginGoogle login, GatilhoClaude gatilho, string? viagemAberta)
     {
         /// <summary>O arquivo escolhido para importar, esperando a confirmação na tela.</summary>
         static Arquivo.Conteudo? importacaoPendente;
@@ -265,6 +266,8 @@ public sealed partial class PainelPagina : ContentPage
                 }
                 if (leitura is null)
                     return Erro("Esta viagem não existe mais.");
+                if (leitura["doCache"]?.GetValue<bool>() != true)
+                    gatilho.PedirPendentes();
                 leitura["conta"] = login.EmailAtual;
                 return leitura.ToJsonString();
             }
@@ -337,6 +340,131 @@ public sealed partial class PainelPagina : ContentPage
             {
                 return Erro(e.Message);
             }
+        }
+
+        // ---------- Perguntas ao Claude ----------
+
+        /// <summary>
+        /// Pergunta ao Claude: { "id": a conversa (para continuar) ou null (nova), "pendenciaId", "data", "titulo",
+        /// "texto" }. Grava a mensagem em viagens/{id}/perguntas e chama a tarefa PERGUNTAR, que lê a viagem,
+        /// pesquisa e grava a resposta na mesma conversa. Devolve o id, se a gravação deu certo e se o pedido saiu.
+        /// </summary>
+        public async Task<string> Perguntar(string json)
+        {
+            if (viagemAberta is null)
+                return Erro("Nenhuma viagem aberta.");
+            try
+            {
+                var pedido = JsonNode.Parse(json) as JsonObject;
+                var texto = (pedido?["texto"]?.GetValue<string>() ?? "").Trim();
+                var id = pedido?["id"]?.GetValue<string>();
+                if (texto.Length > 4000)
+                    return Erro("A pergunta pode ter até 4.000 caracteres.");
+                var agora = Datas.Agora();
+                var mensagem = new JsonObject { ["autor"] = "eu", ["texto"] = texto, ["em"] = agora };
+                ViagemDados.Gravacao gravacao;
+                if (id is null)
+                {
+                    var titulo = (pedido?["titulo"]?.GetValue<string>() ?? "").Trim();
+                    var pendenciaId = pedido?["pendenciaId"]?.GetValue<string>();
+                    var data = pedido?["data"]?.GetValue<string>();
+                    if (titulo.Length == 0 && texto.Length == 0)
+                        return Erro("Escreva a pergunta.");
+                    if ((pendenciaId is not null && !Arquivo.IdItem().IsMatch(pendenciaId)) || titulo.Length > 500)
+                        return Erro("Pedido inválido.");
+                    var conversa = new JsonObject
+                    {
+                        ["titulo"] = titulo.Length > 0 ? titulo : texto[..Math.Min(texto.Length, 120)],
+                        ["pendenciaId"] = pendenciaId,
+                        ["data"] = data,
+                        ["status"] = "aguardando",
+                        ["mensagens"] = new JsonArray(mensagem),
+                        ["criadaEm"] = agora,
+                        ["atualizadaEm"] = agora,
+                        ["erro"] = null,
+                    };
+                    (id, gravacao) = await dados.CriarAsync($"viagens/{viagemAberta}/perguntas", null, conversa);
+                }
+                else
+                {
+                    if (!Arquivo.IdItem().IsMatch(id) || texto.Length == 0)
+                        return Erro(texto.Length == 0 ? "Escreva a pergunta." : "Pedido inválido.");
+                    var caminho = $"viagens/{viagemAberta}/perguntas/{id}";
+                    var atual = await dados.LerDocumentoAsync(caminho);
+                    if (atual is null)
+                        return Erro("Esta conversa não existe mais.");
+                    var mensagens = atual["mensagens"]?.DeepClone() as JsonArray ?? new JsonArray();
+                    mensagens.Add(mensagem);
+                    gravacao = await dados.AtualizarAsync(caminho, new JsonObject
+                    {
+                        ["mensagens"] = mensagens, ["status"] = "aguardando", ["atualizadaEm"] = agora, ["erro"] = null,
+                    });
+                }
+                var resposta = gravacao.ParaObjeto();
+                resposta["id"] = id;
+                if (gravacao.Ok)
+                    await PedirAoClaudeAsync(id!, gravacao.NaFila, resposta);
+                return resposta.ToJsonString();
+            }
+            catch (Exception e)
+            {
+                return Erro(e.Message);
+            }
+        }
+
+        /// <summary>Pede de novo a resposta de uma conversa que ficou sem resposta ou deu erro: { "id": … }.</summary>
+        public async Task<string> PedirDeNovo(string json)
+        {
+            var id = JsonNode.Parse(json)?["id"]?.GetValue<string>();
+            if (viagemAberta is null || id is null || !Arquivo.IdItem().IsMatch(id))
+                return Erro("Pedido inválido.");
+            try
+            {
+                var gravacao = await dados.AtualizarAsync($"viagens/{viagemAberta}/perguntas/{id}", new JsonObject
+                {
+                    ["status"] = "aguardando", ["atualizadaEm"] = Datas.Agora(), ["erro"] = null,
+                });
+                var resposta = gravacao.ParaObjeto();
+                resposta["id"] = id;
+                if (gravacao.Ok)
+                    await PedirAoClaudeAsync(id, gravacao.NaFila, resposta);
+                return resposta.ToJsonString();
+            }
+            catch (Exception e)
+            {
+                return Erro(e.Message);
+            }
+        }
+
+        /// <summary>As conversas com o Claude da viagem aberta (a tela confere enquanto espera uma resposta).</summary>
+        public async Task<string> LerPerguntas()
+        {
+            if (viagemAberta is null)
+                return Erro("Nenhuma viagem aberta.");
+            try
+            {
+                var perguntas = await dados.LerColecaoAsync(viagemAberta, "perguntas");
+                return new JsonObject { ["ok"] = true, ["perguntas"] = new JsonArray(perguntas.Select(p => (JsonNode?)p).ToArray()) }.ToJsonString();
+            }
+            catch (Exception e)
+            {
+                return Erro(e.Message);
+            }
+        }
+
+        /// <summary>Chama a tarefa. Com a pergunta ainda na fila (sem internet), o pedido espera a viagem abrir de novo.</summary>
+        async Task PedirAoClaudeAsync(string perguntaId, bool naFila, JsonObject resposta)
+        {
+            if (naFila)
+            {
+                GatilhoClaude.MarcarPendente(viagemAberta!, perguntaId);
+                resposta["pedido"] = false;
+                resposta["erroPedido"] = "sem internet: a pergunta vai para o Claude quando a conexão voltar";
+                return;
+            }
+            var pedido = await gatilho.PedirAsync(viagemAberta!, perguntaId);
+            resposta["pedido"] = pedido.Ok;
+            resposta["erroPedido"] = pedido.Erro;
         }
 
         /// <summary>Gera o arquivo .json da viagem aberta e abre o compartilhar do Android (Drive, e-mail, Claude…).</summary>

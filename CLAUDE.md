@@ -4,6 +4,7 @@ App Android (.NET MAUI + Firebase) para planejar e acompanhar viagens. Leia `doc
 
 - Formato dos dados e do arquivo da viagem (`.json` de importar e exportar): `docs/firestore.md`.
 - Configuração, compilação e telas: `docs/app.md`. O APK só compila no GitHub Actions (aqui o Android SDK é bloqueado).
+- Tarefa PERGUNTAR (responde às perguntas das pendências pelo app): `tarefas/perguntar.md`.
 - Mudou o formato? Suba `versaoFormato` e atualize juntos `docs/firestore.md`, `app/VoaLonge/Servicos/Arquivo.cs` e `scripts/validar_viagem.py`.
 
 ## Montar o arquivo de uma viagem (planilha → app)

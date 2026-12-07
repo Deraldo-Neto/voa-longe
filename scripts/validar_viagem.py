@@ -20,7 +20,7 @@ HORA = re.compile(r"^\d{1,2}:\d{2}$")
 ID_VIAGEM = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 ID_ITEM = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
 CAMPO = re.compile(r"^[A-Za-z][A-Za-z0-9]{0,40}$")
-COLECOES = ["dias", "hospedagens", "transportes", "pendencias", "gastos"]
+COLECOES = ["dias", "hospedagens", "transportes", "pendencias", "gastos", "perguntas"]
 MODOS = {"voo", "trem", "onibus", "carro", "barco", "outro"}
 
 erros, avisos = [], []

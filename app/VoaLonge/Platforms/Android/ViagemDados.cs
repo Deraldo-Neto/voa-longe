@@ -12,8 +12,8 @@ namespace VoaLonge.Servicos;
 /// </summary>
 public sealed class ViagemDados
 {
-    /// <summary>As coleções de cada viagem (viagens/{id}/…).</summary>
-    public static readonly string[] Colecoes = ["dias", "hospedagens", "transportes", "pendencias", "gastos"];
+    /// <summary>As coleções de cada viagem (viagens/{id}/…). Em perguntas, as conversas com o Claude.</summary>
+    public static readonly string[] Colecoes = ["dias", "hospedagens", "transportes", "pendencias", "gastos", "perguntas"];
 
     /// <summary>Quanto esperar a confirmação do servidor antes de considerar a gravação na fila (offline).</summary>
     static readonly TimeSpan EsperaGravacao = TimeSpan.FromSeconds(4);
@@ -56,6 +56,18 @@ public sealed class ViagemDados
         }
         return json;
     }
+
+    /// <summary>Lê um documento (do servidor ou, sem internet, do cache). Null se não existe.</summary>
+    public async Task<JsonObject?> LerDocumentoAsync(string caminho) =>
+        ParaJson(await Banco.Document(caminho).Get(Source.Default!).AsAsync<DocumentSnapshot>());
+
+    /// <summary>Lê um documento direto do servidor, sem o cache. Sem internet, dá erro. Null se não existe.</summary>
+    public async Task<JsonObject?> LerDoServidorAsync(string caminho) =>
+        ParaJson(await Banco.Document(caminho).Get(Source.Server!).AsAsync<DocumentSnapshot>());
+
+    /// <summary>Os documentos de uma coleção da viagem, com o id em "id".</summary>
+    public async Task<List<JsonObject>> LerColecaoAsync(string viagemId, string colecao) =>
+        ParaLista(await Banco.Collection($"viagens/{viagemId}/{colecao}").Get(Source.Default!).AsAsync<QuerySnapshot>());
 
     /// <summary>Se a viagem já existe (no servidor ou, sem internet, no cache).</summary>
     public async Task<bool> ViagemExisteAsync(string viagemId) =>

@@ -3,9 +3,9 @@ rules_version = '2';
 // Regras do Firestore do app Voa Longe (projeto do Firebase "Voa Longe", id voa-bd19a).
 // Formato dos documentos: docs/firestore.md.
 //
-// Só a conta Google do Deraldo acessa (login Google, e-mail verificado). Dentro de viagens/, o app lê e grava tudo:
-// é a única fonte dos dados, e não há tarefa do Claude gravando por fora (diferente do Provas Inteligentes).
-// Fora de viagens/, nada é liberado.
+// Só a conta Google do Deraldo acessa (login Google, e-mail verificado). Dentro de viagens/, o app lê e grava tudo.
+// Em config/app, o app só lê (o gatilho da tarefa PERGUNTAR, gravado à mão no console). Fora disso, nada é liberado.
+// A tarefa PERGUNTAR do Claude usa a conta de serviço, que ignora estas regras (seção 5 do docs/app.md).
 //
 // Publicar: console do Firebase → Firestore → Regras → colar este arquivo → Publicar.
 
@@ -17,6 +17,11 @@ service cloud.firestore {
         && request.auth.token.email == 'deraldoalmeidaneto@gmail.com'
         && request.auth.token.email_verified == true
         && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    // URL e token do gatilho da tarefa PERGUNTAR (gatilhoClaude). Só leitura.
+    match /config/app {
+      allow read: if ehDeraldo();
     }
 
     // A viagem: nome, datas, moedas, fusos, cidades…
@@ -33,7 +38,7 @@ service cloud.firestore {
       match /{colecao}/{itemId} {
         allow read, delete: if ehDeraldo();
         allow create, update: if ehDeraldo()
-          && colecao in ['dias', 'hospedagens', 'transportes', 'pendencias', 'gastos']
+          && colecao in ['dias', 'hospedagens', 'transportes', 'pendencias', 'gastos', 'perguntas']
           && itemId.matches('^[A-Za-z0-9_-]{1,60}$');
       }
     }

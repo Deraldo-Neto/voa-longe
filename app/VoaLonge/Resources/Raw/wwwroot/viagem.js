@@ -23,6 +23,7 @@ const S = {
 	gForm: { valor: '', moeda: null, categoria: 'Alimentação', dia: '', descricao: '', pagamento: '' },
 	pForm: { texto: '', data: '', categoria: 'Reservar ou comprar' },
 	cidadesEmOrdem: [],
+	perguntas: [], rascunhos: {},
 };
 try { const v = localStorage.getItem('viagens.aba'); if (VIEWS.includes(v)) S.view = v; } catch { /* sem armazenamento */ }
 
@@ -486,10 +487,94 @@ function dicaConversao() {
 
 /* ---------- PENDÊNCIAS ---------- */
 function pendItem(p, showDate = true) {
+	const conversa = conversaDa(p.id);
 	return `<li class="chk${p.feito ? ' done' : ''}"><input type="checkbox" id="pk-${esc(p.id)}" data-toggle="${esc(p.id)}" ${p.feito ? 'checked' : ''} aria-label="${esc(p.texto)}">
 		<label for="pk-${esc(p.id)}"><span class="t">${esc(p.texto)}</span>${p.detalhe ? `<span class="d">${esc(p.detalhe)}</span>` : ''}${p.feito ? `<span class="who">Resolvida${p.feitoEm ? ' em ' + dm(String(p.feitoEm).slice(0, 10)) : ''}</span>` : ''}</label>
-		<div class="side">${showDate && p.data ? `<button class="datechip" data-day="${p.data}" data-goview="roteiro" title="Abrir o dia no roteiro">${dm(p.data)} ${ds(p.data)}</button>` : ''}${showDate && !p.data ? '<span class="datechip">geral</span>' : ''}<button class="btn small ghost" data-editar="pendencias" data-id="${esc(p.id)}">Editar</button></div></li>`;
+		<div class="side">${showDate && p.data ? `<button class="datechip" data-day="${p.data}" data-goview="roteiro" title="Abrir o dia no roteiro">${dm(p.data)} ${ds(p.data)}</button>` : ''}${showDate && !p.data ? '<span class="datechip">geral</span>' : ''}${conversa ? '' : `<button class="btn small ghost ask" data-perguntar="${esc(p.id)}" title="Perguntar ao Claude">✨ Perguntar</button>`}<button class="btn small ghost" data-editar="pendencias" data-id="${esc(p.id)}">Editar</button></div>
+		${conversa ? `<div class="cl-wrap">${claudeHtml(conversa)}</div>` : ''}</li>`;
 }
+
+/* ---------- Perguntas ao Claude ---------- */
+// A conversa mais recente sobre a pendência (viagens/{id}/perguntas). A tarefa PERGUNTAR do Claude responde nela.
+const conversaDa = pid => S.perguntas.filter(q => q.pendenciaId === pid).sort((a, b) => String(b.criadaEm || '').localeCompare(String(a.criadaEm || '')))[0];
+const horaDe = iso => iso ? String(iso).slice(11, 16).replace(':', 'h') : '';
+const minutosDesde = iso => { const t = Date.parse(iso || ''); return isNaN(t) ? Infinity : (Date.now() - t) / 60000; };
+
+function claudeHtml(q) {
+	const aberta = S.expanded.has('q:' + q.id);
+	const msgs = q.mensagens || [];
+	const ultima = msgs.slice().reverse().find(m => m.autor === 'claude');
+	let estado;
+	if (q.status === 'aguardando') {
+		const parado = minutosDesde(q.atualizadaEm) > 15;
+		estado = `<span class="cl-st">${parado ? '' : '<span class="spin" aria-hidden="true"></span>'}${parado ? 'Ainda sem resposta' : 'O Claude está pesquisando'}${q.atualizadaEm ? ` · pedido às ${horaDe(q.atualizadaEm)}` : ''}</span>${parado ? `<button class="edit-btn" data-pedir-de-novo="${esc(q.id)}">Pedir de novo</button>` : ''}`;
+	} else if (q.status === 'erro') {
+		estado = `<span class="cl-st err">Não deu para responder${q.erro ? `: ${esc(q.erro)}` : ''}</span><button class="edit-btn" data-pedir-de-novo="${esc(q.id)}">Pedir de novo</button>`;
+	} else {
+		estado = `<span class="cl-st ok">Respondida${ultima && ultima.em ? ` · ${dm(String(ultima.em).slice(0, 10))} ${horaDe(ultima.em)}` : ''}</span>`;
+	}
+	const cabeca = `<div class="cl-head"><button class="cl-toggle" data-conversa="${esc(q.id)}" aria-expanded="${aberta}">✨ ${aberta ? 'Fechar' : q.status === 'respondida' ? 'Ver a resposta do Claude' : 'Ver a conversa'}</button>${estado}</div>`;
+	if (!aberta) return `<div class="claude">${cabeca}</div>`;
+	const corpo = msgs.map(m => m.autor === 'claude'
+		? `<div class="msg claude-msg">${mdCurto(m.texto)}${(m.fontes || []).length ? `<p class="fontes">Fontes: ${m.fontes.map(f => `<a href="${esc(f.url)}">${esc(f.titulo || f.url)}</a>`).join(' · ')}</p>` : ''}</div>`
+		: `<div class="msg eu-msg">${m.texto ? esc(m.texto) : 'Como resolvo esta pendência?'}</div>`).join('');
+	const esperando = q.status === 'aguardando';
+	const conf = S.confirmDel === 'q:' + q.id;
+	return `<div class="claude aberta">${cabeca}<div class="cl-msgs">${corpo}</div>
+		<div class="cl-cont"><textarea id="cl-${esc(q.id)}" data-rascunho="${esc(q.id)}" rows="2" aria-label="Continuar a conversa" placeholder="${esperando ? 'Esperando a resposta…' : 'Continuar a conversa…'}" ${esperando ? 'disabled' : ''}>${esc(S.rascunhos[q.id] || '')}</textarea>
+		<div class="cl-acts"><button class="btn small primary" data-continuar="${esc(q.id)}" ${esperando ? 'disabled' : ''}>Enviar</button><button class="btn small ${conf ? 'danger' : 'ghost'}" data-apagar-conversa="${esc(q.id)}">${conf ? 'Confirmar: apagar' : 'Apagar a conversa'}</button></div></div></div>`;
+}
+
+function perguntarSobre(pid) {
+	const p = S.pendencias.find(x => x.id === pid);
+	if (!p) return;
+	abrirFolha({
+		titulo: 'Perguntar ao Claude',
+		intro: `<p class="cl-pend">${esc(p.texto)}</p>${p.detalhe ? `<p class="form-hint">${esc(p.detalhe)}</p>` : ''}<p class="form-hint">O Claude recebe a viagem (datas, hotéis, trechos${p.data ? ` e o dia ${dm(p.data)}` : ''}), pesquisa na internet e responde aqui embaixo da pendência, em alguns minutos.</p>`,
+		campos: [{ chave: 'texto', rotulo: 'O que você quer saber', tipo: 'area', exemplo: 'Opcional. Sem nada, o Claude explica como resolver esta pendência.' }],
+		rotuloSalvar: 'Perguntar',
+		aoSalvar: v => enviarPergunta({ pendenciaId: p.id, data: p.data || null, titulo: p.texto, texto: v.texto || '' }),
+	});
+}
+
+async function enviarPergunta(dados) {
+	const r = await chamar('Perguntar', jsonAscii(dados));
+	if (!r || !r.ok) { aviso(`Não deu para perguntar: ${(r && r.erro) || 'erro desconhecido'}.`); return false; }
+	const agora = agoraIso();
+	const msg = { autor: 'eu', texto: dados.texto, em: agora };
+	let q = S.perguntas.find(x => x.id === r.id);
+	if (q) Object.assign(q, { mensagens: [...(q.mensagens || []), msg], status: 'aguardando', atualizadaEm: agora, erro: null });
+	else {
+		q = { id: r.id, pendenciaId: dados.pendenciaId || null, data: dados.data || null, titulo: dados.titulo, status: 'aguardando', mensagens: [msg], criadaEm: agora, atualizadaEm: agora, erro: null };
+		S.perguntas.push(q);
+	}
+	S.expanded.add('q:' + q.id);
+	aviso(r.pedido ? 'Pergunta enviada. A resposta chega aqui em alguns minutos.' : `Pergunta guardada, mas o pedido ao Claude não saiu: ${r.erroPedido || 'erro desconhecido'}.`);
+	desenhar();
+	vigiarRespostas();
+	return true;
+}
+
+// Enquanto alguma pergunta espera resposta, a tela confere a cada 15 s (só com a tela visível).
+let vigia = 0;
+const assinatura = q => `${q.status}|${(q.mensagens || []).length}`;
+function vigiarRespostas() {
+	if (vigia || !S.perguntas.some(q => q.status === 'aguardando')) return;
+	vigia = setInterval(async () => {
+		if (document.hidden) return;
+		let r;
+		try { r = await chamar('LerPerguntas'); } catch { return; }
+		if (!r || !r.ok) return;
+		const antes = new Map(S.perguntas.map(q => [q.id, assinatura(q)]));
+		const mudou = r.perguntas.length !== S.perguntas.length || r.perguntas.some(q => antes.get(q.id) !== assinatura(q));
+		const chegou = r.perguntas.find(q => q.status === 'respondida' && antes.has(q.id) && antes.get(q.id) !== assinatura(q));
+		S.perguntas = r.perguntas;
+		if (chegou) { S.expanded.add('q:' + chegou.id); aviso(`O Claude respondeu: ${chegou.titulo}`); }
+		if (mudou) desenhar();
+		if (!S.perguntas.some(q => q.status === 'aguardando')) { clearInterval(vigia); vigia = 0; }
+	}, 15000);
+}
+
 function viewPendencias() {
 	const all = sortedPend();
 	const done = all.filter(p => p.feito).length;
@@ -780,6 +865,7 @@ main.addEventListener('click', async ev => {
 	if (!el) return;
 	const d = el.dataset;
 	if (d.acao !== 'apagar-viagem' && S.confirmApagarViagem === 1) { S.confirmApagarViagem = 0; }
+	if (!d.apagarConversa && S.confirmDel) { S.confirmDel = null; }
 
 	if (d.expand) { S.expanded.has(d.expand) ? S.expanded.delete(d.expand) : S.expanded.add(d.expand); desenhar(); return; }
 	if (d.day !== undefined && d.day !== '') {
@@ -798,6 +884,33 @@ main.addEventListener('click', async ev => {
 		S.expanded.add(k);
 		mudarAba(d.openleg ? 'transporte' : 'hospedagem');
 		document.querySelector(`[data-expand="${CSS.escape(k)}"]`)?.scrollIntoView({ block: 'center' });
+		return;
+	}
+	if (d.perguntar) { perguntarSobre(d.perguntar); return; }
+	if (d.conversa) { const k = 'q:' + d.conversa; S.expanded.has(k) ? S.expanded.delete(k) : S.expanded.add(k); desenhar(); return; }
+	if (d.continuar) {
+		const texto = (S.rascunhos[d.continuar] || '').trim();
+		if (!texto) { aviso('Escreva a pergunta.'); document.getElementById('cl-' + d.continuar)?.focus(); return; }
+		el.disabled = true;
+		if (await enviarPergunta({ id: d.continuar, texto })) delete S.rascunhos[d.continuar];
+		desenhar();
+		return;
+	}
+	if (d.pedirDeNovo) {
+		el.disabled = true;
+		const r = await chamar('PedirDeNovo', jsonAscii({ id: d.pedirDeNovo }));
+		if (!r || !r.ok) { aviso(`Não deu para pedir: ${(r && r.erro) || 'erro desconhecido'}.`); desenhar(); return; }
+		const q = S.perguntas.find(x => x.id === d.pedirDeNovo);
+		if (q) Object.assign(q, { status: 'aguardando', atualizadaEm: agoraIso(), erro: null });
+		aviso(r.pedido ? 'Pedido de novo. A resposta chega aqui em alguns minutos.' : `O pedido ao Claude não saiu: ${r.erroPedido || 'erro desconhecido'}.`);
+		desenhar(); vigiarRespostas();
+		return;
+	}
+	if (d.apagarConversa) {
+		const k = 'q:' + d.apagarConversa;
+		if (S.confirmDel !== k) { S.confirmDel = k; desenhar(); return; }
+		S.confirmDel = null;
+		if (await apagarItem('perguntas', d.apagarConversa, 'Conversa apagada.')) S.expanded.delete(k);
 		return;
 	}
 	if (d.editarDia) { editarItem('dias', d.editarDia, d.foco); return; }
@@ -838,6 +951,7 @@ main.addEventListener('keydown', ev => {
 });
 main.addEventListener('input', ev => {
 	const t = ev.target;
+	if (t.dataset.rascunho) { S.rascunhos[t.dataset.rascunho] = t.value; return; }
 	if (!t.dataset.bind) return;
 	const [o, k] = t.dataset.bind.split('.');
 	S[o][k] = t.value;
@@ -895,13 +1009,14 @@ async function carregar() {
 	if (!r || r.erro || !r.viagem) { S.erro = (r && r.erro) || 'Erro desconhecido.'; if (!S.viagem) S.viagem = null; desenhar(); return; }
 	S.erro = null;
 	S.viagem = r.viagem; S.doCache = !!r.doCache;
-	['dias', 'hospedagens', 'transportes', 'pendencias', 'gastos'].forEach(c => { S[c] = r[c] || []; });
+	['dias', 'hospedagens', 'transportes', 'pendencias', 'gastos', 'perguntas'].forEach(c => { S[c] = r[c] || []; });
 	S.dias.forEach(d => { if (!d.data) d.data = d.id; });
 	const primeira = !S.jaDesenhou;
 	S.jaDesenhou = true;
 	desenhar();
 	// Na primeira vez, a fileira de dias (no celular) já mostra o dia escolhido (hoje, durante a viagem).
 	if (primeira) document.querySelector('.dbtn[aria-current="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+	vigiarRespostas();
 }
 window.atualizar = carregar;
 desenhar();

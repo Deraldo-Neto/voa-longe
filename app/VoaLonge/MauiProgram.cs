@@ -23,6 +23,7 @@ public static class MauiProgram
 
         builder.Services.AddSingleton<ILoginGoogle, LoginGoogle>();
         builder.Services.AddSingleton<ViagemDados>();
+        builder.Services.AddSingleton<GatilhoClaude>();
 
         return builder.Build();
     }

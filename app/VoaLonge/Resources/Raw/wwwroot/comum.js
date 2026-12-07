@@ -52,6 +52,37 @@ function linhas(texto) {
 	}).join('')}</div>`;
 }
 
+// Markdown curto das respostas do Claude: parágrafos, listas, títulos, negrito, itálico e links.
+function mdCurto(texto) {
+	const inline = t => {
+		const links = [];
+		let h = esc(t).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, txt, url) => { links.push(`<a href="${url}">${txt}</a>`); return `\u0000${links.length - 1}\u0000`; });
+		h = linkify(h)
+			.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+			.replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?![*\w])/g, '$1<em>$2</em>');
+		return h.replace(/\u0000(\d+)\u0000/g, (m, i) => links[Number(i)]);
+	};
+	const html = [];
+	let lista = null;
+	const fechar = () => { if (lista) { html.push(`<${lista.tipo}>${lista.itens.map(i => `<li>${inline(i)}</li>`).join('')}</${lista.tipo}>`); lista = null; } };
+	for (const bruta of String(texto || '').split('\n')) {
+		const l = bruta.trim();
+		const item = l.match(/^(?:[-•*]|(\d+)[.)])\s+(.*)$/);
+		if (item) {
+			const tipo = item[1] ? 'ol' : 'ul';
+			if (!lista || lista.tipo !== tipo) { fechar(); lista = { tipo, itens: [] }; }
+			lista.itens.push(item[2]);
+			continue;
+		}
+		fechar();
+		if (!l) continue;
+		const titulo = l.match(/^#{1,4}\s+(.*)$/);
+		html.push(titulo ? `<p class="md-h">${inline(titulo[1])}</p>` : `<p>${inline(l)}</p>`);
+	}
+	fechar();
+	return `<div class="md">${html.join('')}</div>`;
+}
+
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // Id a partir do nome (ex.: "Viagem ao Japão" + 2027 → viagem-ao-japao-2027).
@@ -209,14 +240,15 @@ function campoHtml(c, v) {
 
 function abrirFolha(opcoes) {
 	fecharFolha();
-	const { titulo, campos, valores = {}, foco, rotuloApagar } = opcoes;
+	const { titulo, campos, valores = {}, foco, rotuloApagar, intro, rotuloSalvar } = opcoes;
 	const el = document.createElement('div');
 	el.className = 'sheet-bg';
 	el.innerHTML = `<form class="sheet" role="dialog" aria-modal="true" aria-label="${esc(titulo)}" autocomplete="off" novalidate>
 		<header><h2>${esc(titulo)}</h2><button type="button" class="btn ghost small" data-folha="fechar">Fechar</button></header>
+		${intro ? `<div class="sheet-intro">${intro}</div>` : ''}
 		<div class="form">${campos.map(c => campoHtml(c, valores[c.chave])).join('')}</div>
 		<footer>${opcoes.aoApagar ? `<button type="button" class="btn danger" data-folha="apagar">${esc(rotuloApagar || 'Apagar')}</button>` : '<span></span>'}
-			<span class="sp"></span><button type="button" class="btn ghost" data-folha="fechar">Cancelar</button><button type="submit" class="btn primary">Salvar</button></footer>
+			<span class="sp"></span><button type="button" class="btn ghost" data-folha="fechar">Cancelar</button><button type="submit" class="btn primary">${esc(rotuloSalvar || 'Salvar')}</button></footer>
 	</form>`;
 	document.body.appendChild(el);
 	document.body.classList.add('com-folha');

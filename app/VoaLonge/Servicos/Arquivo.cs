@@ -29,7 +29,7 @@ public static partial class Arquivo
     /// <summary>Prefixo dos ids gerados para os itens que vierem sem id.</summary>
     static readonly Dictionary<string, string> Prefixos = new()
     {
-        ["hospedagens"] = "h", ["transportes"] = "t", ["pendencias"] = "p", ["gastos"] = "g",
+        ["hospedagens"] = "h", ["transportes"] = "t", ["pendencias"] = "p", ["gastos"] = "g", ["perguntas"] = "q",
     };
 
     public sealed record Conteudo(string Id, JsonObject Viagem, Dictionary<string, JsonArray> Colecoes)
@@ -183,6 +183,7 @@ public static partial class Arquivo
             "transportes" => Texto(item["dataPartida"]),
             "pendencias" => Texto(item["data"]),
             "gastos" => Texto(item["dia"]),
+            "perguntas" => Texto(item["criadaEm"]),
             _ => null,
         } ?? "9999";
         var ordem = item["ordem"] is JsonValue o && o.GetValueKind() == JsonValueKind.Number
