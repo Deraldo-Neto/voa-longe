@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "984987442035",
+    "project_id": "voa-bd19a",
+    "storage_bucket": "voa-bd19a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:984987442035:android:3320adcc95269f0530c306",
+        "android_client_info": {
+          "package_name": "com.deraldoneto.voalonge"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "984987442035-giq62eec11gn051egkgkd92mc43fenb2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.deraldoneto.voalonge",
+            "certificate_hash": "2c94e234149aa96d698a69cf2234bd17e0642bd7"
+          }
+        },
+        {
+          "client_id": "984987442035-0hnk5hnknecubrmdca4q8f7qr5b5mdk9.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB0peuScDjnLFD7b2P4_EI9Z0Y--rUYdYk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "984987442035-0hnk5hnknecubrmdca4q8f7qr5b5mdk9.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

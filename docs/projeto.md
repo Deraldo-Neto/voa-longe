@@ -130,7 +130,7 @@ Formato completo em **`docs/firestore.md`**. Resumo:
 
 1. ✅ Código da v1: app, telas, regras, workflow, formato dos dados, conversor da página do Claude e validador.
 2. ✅ Viagem do Japão convertida para o arquivo da viagem (21 dias, 6 hospedagens, 7 trechos, 39 pendências) e validada.
-3. Configuração única (seção 2 do `docs/app.md`): ✅ projeto no Firebase (`voa-bd19a`, 07/12); regras, keystore, app Android com o SHA-1, `google-services.json` e secrets.
+3. Configuração única (seção 2 do `docs/app.md`): ✅ projeto no Firebase (`voa-bd19a`, 07/12); ✅ app Android com o SHA-1 da keystore do Provas e `google-services.json` no repositório (07/12); secrets do GitHub.
 4. Primeira compilação pelo GitHub Actions e instalação. ✅ O código compila (07/12, ainda sem a keystore e o `google-services.json` reais, então sem Release).
 5. Teste no aparelho: login, importar o arquivo do Japão, editar sem internet e conferir que sincroniza depois.
 6. Conferir os itens da seção 9.
