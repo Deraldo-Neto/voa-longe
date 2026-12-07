@@ -3,7 +3,7 @@
 > **Como usar este documento:** ao abrir uma sessão nova com o Claude, peça para ele ler `docs/projeto.md` antes de qualquer coisa. Ele é atualizado a cada decisão.
 
 - **Última atualização:** 24/11/2026
-- **Status:** código da v1 pronto (app, regras, workflow e o arquivo da viagem do Japão). Projeto do Firebase criado em 07/12/2026: **Voa Longe**, id `voa-bd19a`. Falta o resto da configuração única (keystore, app Android e secrets, seção 2 do `docs/app.md`), a primeira compilação e o teste no aparelho.
+- **Status (07/12/2026):** configuração única feita (Firebase **Voa Longe**, id `voa-bd19a`; app Android com a keystore do Provas; secrets) e primeiro APK assinado na Release `v0.1.4`. Falta o teste no aparelho: login, importar o arquivo do Japão e editar sem internet.
 
 ---
 
@@ -130,8 +130,8 @@ Formato completo em **`docs/firestore.md`**. Resumo:
 
 1. ✅ Código da v1: app, telas, regras, workflow, formato dos dados, conversor da página do Claude e validador.
 2. ✅ Viagem do Japão convertida para o arquivo da viagem (21 dias, 6 hospedagens, 7 trechos, 39 pendências) e validada.
-3. Configuração única (seção 2 do `docs/app.md`): ✅ projeto no Firebase (`voa-bd19a`, 07/12); ✅ app Android com o SHA-1 da keystore do Provas e `google-services.json` no repositório (07/12); secrets do GitHub.
-4. Primeira compilação pelo GitHub Actions e instalação. ✅ O código compila (07/12, ainda sem a keystore e o `google-services.json` reais, então sem Release).
+3. Configuração única (seção 2 do `docs/app.md`): ✅ projeto no Firebase (`voa-bd19a`, 07/12); ✅ app Android com o SHA-1 da keystore do Provas e `google-services.json` no repositório (07/12); ✅ secrets do GitHub (07/12).
+4. ✅ Primeira compilação pelo GitHub Actions: APK assinado na Release `v0.1.4` (07/12). Falta instalar.
 5. Teste no aparelho: login, importar o arquivo do Japão, editar sem internet e conferir que sincroniza depois.
 6. Conferir os itens da seção 9.
 
