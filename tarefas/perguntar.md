@@ -1,6 +1,6 @@
 # Tarefa PERGUNTAR: instruções
 
-> Instruções da tarefa que responde às perguntas que o Deraldo faz ao Claude pelo app Voa Longe (o botão **✨ Perguntar** de cada pendência). Leia este arquivo inteiro antes de começar. O contexto do projeto está em `docs/projeto.md`, e o formato dos documentos em `docs/firestore.md`.
+> Instruções da tarefa que responde às perguntas que o Deraldo faz ao Claude pelo app Voa Longe (a lupa 🔍 ao lado de cada pendência). Leia este arquivo inteiro antes de começar. O contexto do projeto está em `docs/projeto.md`, e o formato dos documentos em `docs/firestore.md`.
 
 **Prompt salvo na tarefa** (para recriar a tarefa, copie este texto):
 

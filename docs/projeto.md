@@ -36,7 +36,7 @@ Um app Android para planejar e acompanhar viagens, começando pela **viagem ao J
 7. Pendências por tipo e por dia, com filtros.
 8. Ajustes: dados da viagem, nome local e cor das cidades, exportar e apagar.
 9. Offline: leitura do cache e gravação na fila do Firestore.
-10. **Perguntar ao Claude** (07/12/2026): em cada pendência, o ✨ **Perguntar** manda a pergunta, com a viagem inteira como contexto, para a tarefa PERGUNTAR, que pesquisa na web e responde embaixo da pendência, em alguns minutos. Dá para continuar a conversa.
+10. **Perguntar ao Claude** (07/12/2026): em cada pendência, a 🔍 lupa manda a pergunta, com a viagem inteira como contexto, para a tarefa PERGUNTAR, que pesquisa na web e responde numa janela por cima da tela, em alguns minutos. Dá para continuar a conversa.
 
 Telas em detalhe: seção 4 do `docs/app.md`.
 

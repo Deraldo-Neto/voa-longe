@@ -32,7 +32,7 @@ viagens/{viagemId}/hospedagens/{id}
 viagens/{viagemId}/transportes/{id}      ← um trecho (voo, trem, ônibus…)
 viagens/{viagemId}/pendencias/{id}
 viagens/{viagemId}/gastos/{id}
-viagens/{viagemId}/perguntas/{id}        ← uma conversa com o Claude (o ✨ Perguntar de uma pendência)
+viagens/{viagemId}/perguntas/{id}        ← uma conversa com o Claude (a lupa de uma pendência)
 config/app                               ← o gatilho da tarefa PERGUNTAR (só leitura no app)
 ```
 
@@ -124,7 +124,7 @@ Os gastos em moeda local são convertidos para a moeda de casa pela `cotacao` at
 
 ### `perguntas/{id}`
 
-Uma conversa com o Claude sobre uma pendência. O app cria a conversa e acrescenta as mensagens do Deraldo; a tarefa PERGUNTAR (`tarefas/perguntar.md`) acrescenta as respostas.
+Uma conversa com o Claude sobre uma pendência (a lupa ao lado dela). O app cria a conversa e acrescenta as mensagens do Deraldo; a tarefa PERGUNTAR (`tarefas/perguntar.md`) acrescenta as respostas.
 
 | Campo | Tipo | Observação |
 | :- | :- | :- |

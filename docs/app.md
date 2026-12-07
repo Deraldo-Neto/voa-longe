@@ -112,8 +112,9 @@ Depois, no Cloud Shell: `rm -f *.keystore *.b64 senha.txt`.
    - **Gastos:** o total de hospedagem e transporte, o total dos gastos lançados (convertidos pela cotação) e a cotação (**Atualizar**). O formulário lança um gasto em moeda local ou de casa, com categoria, forma de pagamento e dia (durante a viagem, já vem no dia de hoje). Embaixo, os lançamentos por dia (com **Editar**), os totais por categoria e o gráfico por dia (tocar numa barra abre o dia).
    - **Pendências:** quantas foram resolvidas, os filtros (abertas, resolvidas, todas), a lista por tipo, com o dia (tocar abre o dia no roteiro), e o formulário para uma nova.
    - **Ajustes:** os dados da viagem (**Editar**), as **cidades** (nome local, leitura, nome em letras latinas e cor de cada uma), **Exportar arquivo** (gera o `.json` e abre o compartilhar do Android) e **Apagar a viagem** (dois toques).
-4. **Perguntar ao Claude** (✨ **Perguntar**, em cada pendência, no roteiro e na aba Pendências): abre a folha com a pendência e uma caixa opcional para a pergunta (vazia = "como resolvo esta pendência?"). O app grava a conversa em `viagens/{id}/perguntas` e chama a tarefa PERGUNTAR pelo gatilho de API (`Servicos/GatilhoClaude.cs`). A tarefa lê a viagem inteira, pesquisa na web e grava a resposta na conversa, em alguns minutos.
-   - Embaixo da pendência: "O Claude está pesquisando" enquanto espera (a tela confere a cada 15 s), depois **Ver a resposta do Claude**, com as fontes, a caixa para **continuar a conversa** e **Apagar a conversa** (dois toques). Com mais de 15 minutos sem resposta, ou se a tarefa gravou um erro, aparece **Pedir de novo**.
+4. **Perguntar ao Claude** (a 🔍 **lupa** ao lado de cada pendência, no roteiro e na aba Pendências): abre uma janela por cima da tela, com o fundo escurecido. Na primeira vez, a pendência já vai como pergunta ("como resolvo esta pendência?"): o app grava a conversa em `viagens/{id}/perguntas` e chama a tarefa PERGUNTAR pelo gatilho de API (`Servicos/GatilhoClaude.cs`). A tarefa lê a viagem inteira, pesquisa na web e grava a resposta na conversa, em alguns minutos.
+   - A janela mostra "O Claude está pesquisando" enquanto espera (a tela confere a cada 15 s), depois a resposta, com as fontes, e embaixo a **caixa para continuar perguntando**. Dá para fechar e voltar depois: a lupa gira enquanto espera e fica **verde** quando a resposta chega (vermelha, se deu erro).
+   - Com mais de 15 minutos sem resposta, ou com erro, aparece **Pedir de novo**. **Apagar a conversa** pede dois toques. O botão voltar do Android e o Esc fecham a janela.
    - Sem internet, a pergunta fica no aparelho e o pedido sai quando a viagem abrir de novo com internet.
    - A configuração (conta de serviço, ambiente, tarefa e `config/app`) está na seção 5.
 5. **Folha de edição** (`abrirFolha`, em `comum.js`): o formulário que sobe por cima da tela, com **Salvar**, **Cancelar** e **Apagar** (dois toques). O botão voltar do Android fecha a folha antes de sair da tela.
@@ -126,7 +127,7 @@ Depois, no Cloud Shell: `rm -f *.keystore *.b64 senha.txt`.
 
 ## 5. Perguntas ao Claude: configuração única
 
-O botão ✨ **Perguntar** chama uma **tarefa do Claude** (rotina com gatilho de API), como a CORRIGIR do Provas Inteligentes: sem custo além da assinatura do Claude. Quatro passos, uma vez só. Nenhuma chave ou token passa pelo chat.
+A lupa das pendências chama uma **tarefa do Claude** (rotina com gatilho de API), como a CORRIGIR do Provas Inteligentes: sem custo além da assinatura do Claude. Quatro passos, uma vez só. Nenhuma chave ou token passa pelo chat.
 
 ### 5.1 Conta de serviço (Cloud Shell)
 
@@ -170,4 +171,4 @@ No [Firestore do projeto](https://console.firebase.google.com/project/voa-bd19a/
 
 Por fim, publique as **regras** atualizadas (`firestore.rules`, que agora liberam a leitura de `config/app` e as `perguntas`): Firestore → Regras → colar → Publicar.
 
-**Teste:** no app, ✨ **Perguntar** numa pendência. Em claude.ai/code aparece uma sessão nova da tarefa; a resposta chega ao app em alguns minutos.
+**Teste:** no app, toque na lupa de uma pendência. Em claude.ai/code aparece uma sessão nova da tarefa; a resposta chega ao app em alguns minutos.

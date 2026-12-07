@@ -23,7 +23,7 @@ const S = {
 	gForm: { valor: '', moeda: null, categoria: 'Alimentação', dia: '', descricao: '', pagamento: '' },
 	pForm: { texto: '', data: '', categoria: 'Reservar ou comprar' },
 	cidadesEmOrdem: [],
-	perguntas: [], rascunhos: {},
+	perguntas: [],
 };
 try { const v = localStorage.getItem('viagens.aba'); if (VIEWS.includes(v)) S.view = v; } catch { /* sem armazenamento */ }
 
@@ -486,60 +486,165 @@ function dicaConversao() {
 }
 
 /* ---------- PENDÊNCIAS ---------- */
+const LUPA = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>';
+
 function pendItem(p, showDate = true) {
-	const conversa = conversaDa(p.id);
+	const q = conversaDa(p.id);
+	const estado = q ? q.status : '';
+	const rotulo = !q ? 'Perguntar ao Claude' : estado === 'aguardando' ? 'O Claude está pesquisando' : estado === 'erro' ? 'O Claude não conseguiu responder' : 'Ver a resposta do Claude';
 	return `<li class="chk${p.feito ? ' done' : ''}"><input type="checkbox" id="pk-${esc(p.id)}" data-toggle="${esc(p.id)}" ${p.feito ? 'checked' : ''} aria-label="${esc(p.texto)}">
 		<label for="pk-${esc(p.id)}"><span class="t">${esc(p.texto)}</span>${p.detalhe ? `<span class="d">${esc(p.detalhe)}</span>` : ''}${p.feito ? `<span class="who">Resolvida${p.feitoEm ? ' em ' + dm(String(p.feitoEm).slice(0, 10)) : ''}</span>` : ''}</label>
-		<div class="side">${showDate && p.data ? `<button class="datechip" data-day="${p.data}" data-goview="roteiro" title="Abrir o dia no roteiro">${dm(p.data)} ${ds(p.data)}</button>` : ''}${showDate && !p.data ? '<span class="datechip">geral</span>' : ''}${conversa ? '' : `<button class="btn small ghost ask" data-perguntar="${esc(p.id)}" title="Perguntar ao Claude">✨ Perguntar</button>`}<button class="btn small ghost" data-editar="pendencias" data-id="${esc(p.id)}">Editar</button></div>
-		${conversa ? `<div class="cl-wrap">${claudeHtml(conversa)}</div>` : ''}</li>`;
+		<div class="side">${showDate && p.data ? `<button class="datechip" data-day="${p.data}" data-goview="roteiro" title="Abrir o dia no roteiro">${dm(p.data)} ${ds(p.data)}</button>` : ''}${showDate && !p.data ? '<span class="datechip">geral</span>' : ''}<button class="btn small ghost" data-editar="pendencias" data-id="${esc(p.id)}">Editar</button></div>
+		<button class="lupa ${estado}" data-lupa="${esc(p.id)}" aria-label="${rotulo}" title="${rotulo}">${LUPA}<i aria-hidden="true"></i></button></li>`;
 }
 
 /* ---------- Perguntas ao Claude ---------- */
-// A conversa mais recente sobre a pendência (viagens/{id}/perguntas). A tarefa PERGUNTAR do Claude responde nela.
+// A lupa de cada pendência abre a conversa com o Claude numa janela por cima da tela. Na primeira vez, a pergunta
+// já sai ("como resolvo esta pendência?", com a viagem inteira de contexto); a tarefa PERGUNTAR pesquisa e responde
+// em viagens/{id}/perguntas, e a janela mostra a resposta, com a caixa para continuar perguntando.
 const conversaDa = pid => S.perguntas.filter(q => q.pendenciaId === pid).sort((a, b) => String(b.criadaEm || '').localeCompare(String(a.criadaEm || '')))[0];
 const horaDe = iso => iso ? String(iso).slice(11, 16).replace(':', 'h') : '';
 const minutosDesde = iso => { const t = Date.parse(iso || ''); return isNaN(t) ? Infinity : (Date.now() - t) / 60000; };
 
-function claudeHtml(q) {
-	const aberta = S.expanded.has('q:' + q.id);
-	const msgs = q.mensagens || [];
-	const ultima = msgs.slice().reverse().find(m => m.autor === 'claude');
-	let estado;
-	if (q.status === 'aguardando') {
-		const parado = minutosDesde(q.atualizadaEm) > 15;
-		estado = `<span class="cl-st">${parado ? '' : '<span class="spin" aria-hidden="true"></span>'}${parado ? 'Ainda sem resposta' : 'O Claude está pesquisando'}${q.atualizadaEm ? ` · pedido às ${horaDe(q.atualizadaEm)}` : ''}</span>${parado ? `<button class="edit-btn" data-pedir-de-novo="${esc(q.id)}">Pedir de novo</button>` : ''}`;
-	} else if (q.status === 'erro') {
-		estado = `<span class="cl-st err">Não deu para responder${q.erro ? `: ${esc(q.erro)}` : ''}</span><button class="edit-btn" data-pedir-de-novo="${esc(q.id)}">Pedir de novo</button>`;
-	} else {
-		estado = `<span class="cl-st ok">Respondida${ultima && ultima.em ? ` · ${dm(String(ultima.em).slice(0, 10))} ${horaDe(ultima.em)}` : ''}</span>`;
-	}
-	const cabeca = `<div class="cl-head"><button class="cl-toggle" data-conversa="${esc(q.id)}" aria-expanded="${aberta}">✨ ${aberta ? 'Fechar' : q.status === 'respondida' ? 'Ver a resposta do Claude' : 'Ver a conversa'}</button>${estado}</div>`;
-	if (!aberta) return `<div class="claude">${cabeca}</div>`;
-	const corpo = msgs.map(m => m.autor === 'claude'
-		? `<div class="msg claude-msg">${mdCurto(m.texto)}${(m.fontes || []).length ? `<p class="fontes">Fontes: ${m.fontes.map(f => `<a href="${esc(f.url)}">${esc(f.titulo || f.url)}</a>`).join(' · ')}</p>` : ''}</div>`
-		: `<div class="msg eu-msg">${m.texto ? esc(m.texto) : 'Como resolvo esta pendência?'}</div>`).join('');
-	const esperando = q.status === 'aguardando';
-	const conf = S.confirmDel === 'q:' + q.id;
-	return `<div class="claude aberta">${cabeca}<div class="cl-msgs">${corpo}</div>
-		<div class="cl-cont"><textarea id="cl-${esc(q.id)}" data-rascunho="${esc(q.id)}" rows="2" aria-label="Continuar a conversa" placeholder="${esperando ? 'Esperando a resposta…' : 'Continuar a conversa…'}" ${esperando ? 'disabled' : ''}>${esc(S.rascunhos[q.id] || '')}</textarea>
-		<div class="cl-acts"><button class="btn small primary" data-continuar="${esc(q.id)}" ${esperando ? 'disabled' : ''}>Enviar</button><button class="btn small ${conf ? 'danger' : 'ghost'}" data-apagar-conversa="${esc(q.id)}">${conf ? 'Confirmar: apagar' : 'Apagar a conversa'}</button></div></div></div>`;
-}
+// A janela aberta: { pid, erro }. A conversa em si vem sempre de S.perguntas, pela pendência.
+let conversa = null;
 
-function perguntarSobre(pid) {
+async function abrirConversa(pid) {
 	const p = S.pendencias.find(x => x.id === pid);
 	if (!p) return;
-	abrirFolha({
-		titulo: 'Perguntar ao Claude',
-		intro: `<p class="cl-pend">${esc(p.texto)}</p>${p.detalhe ? `<p class="form-hint">${esc(p.detalhe)}</p>` : ''}<p class="form-hint">O Claude recebe a viagem (datas, hotéis, trechos${p.data ? ` e o dia ${dm(p.data)}` : ''}), pesquisa na internet e responde aqui embaixo da pendência, em alguns minutos.</p>`,
-		campos: [{ chave: 'texto', rotulo: 'O que você quer saber', tipo: 'area', exemplo: 'Opcional. Sem nada, o Claude explica como resolver esta pendência.' }],
-		rotuloSalvar: 'Perguntar',
-		aoSalvar: v => enviarPergunta({ pendenciaId: p.id, data: p.data || null, titulo: p.texto, texto: v.texto || '' }),
+	conversa = { pid, erro: null, enviando: false };
+	const el = document.createElement('div');
+	el.className = 'modal-bg';
+	el.id = 'conversa';
+	el.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="conversa-titulo">
+		<header><div style="min-width:0"><p class="eyebrow">${LUPA} Perguntar ao Claude</p><h2 id="conversa-titulo">${esc(p.texto)}</h2>
+			<p class="sub">${p.data ? `${dataLonga(p.data)}` : 'Pendência geral'}${p.categoria ? ` · ${esc(p.categoria)}` : ''}</p></div>
+			<button class="btn ghost small" data-conv="fechar">Fechar</button></header>
+		<div class="modal-body" id="conversa-msgs"></div>
+		<footer><div class="cl-st" id="conversa-estado"></div>
+			<div class="modal-input"><textarea id="conversa-texto" rows="2" aria-label="Continuar perguntando" placeholder="Continuar perguntando…"></textarea>
+			<button class="btn primary" data-conv="enviar">Enviar</button></div>
+			<div class="modal-acts" id="conversa-acoes"></div></footer>
+	</div>`;
+	document.body.appendChild(el);
+	document.body.classList.add('com-folha');
+	el.addEventListener('click', cliqueNaConversa);
+	const caixa = el.querySelector('#conversa-texto');
+	caixa.addEventListener('keydown', ev => {
+		if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); enviarDaConversa(); }
 	});
+	caixa.addEventListener('input', () => { caixa.style.height = 'auto'; caixa.style.height = `${Math.min(140, caixa.scrollHeight)}px`; });
+	atualizarConversa(true);
+	if (!conversaDa(pid)) {
+		// Primeira vez: a pendência já vai como pergunta.
+		conversa.enviando = true;
+		atualizarConversa();
+		await enviarPergunta({ pendenciaId: p.id, data: p.data || null, titulo: p.texto, texto: '' });
+		if (conversa) { conversa.enviando = false; atualizarConversa(true); }
+	} else if (!matchMedia('(max-width: 900px)').matches) {
+		el.querySelector('#conversa-texto').focus();
+	}
+}
+
+function fecharConversa() {
+	document.getElementById('conversa')?.remove();
+	conversa = null;
+	if (!folha.aberta) document.body.classList.remove('com-folha');
+}
+
+// Redesenha só as mensagens, o estado e os botões; a caixa de texto fica como está (com o que ele estiver escrevendo).
+function atualizarConversa(rolarParaOFim) {
+	if (!conversa) return;
+	const el = document.getElementById('conversa');
+	if (!el) return;
+	const q = conversaDa(conversa.pid);
+	const msgs = el.querySelector('#conversa-msgs');
+	const perto = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+	const esperando = conversa.enviando || (q && q.status === 'aguardando');
+	const corpo = (q ? q.mensagens || [] : []).map(m => m.autor === 'claude'
+		? `<div class="msg claude-msg">${mdCurto(m.texto)}${(m.fontes || []).length ? `<p class="fontes">Fontes: ${m.fontes.map(f => `<a href="${esc(f.url)}">${esc(f.titulo || f.url)}</a>`).join(' · ')}</p>` : ''}</div>`
+		: `<div class="msg eu-msg">${m.texto ? esc(m.texto) : 'Como resolvo esta pendência?'}</div>`).join('');
+	const parado = q && q.status === 'aguardando' && minutosDesde(q.atualizadaEm) > 15;
+	const espera = esperando && !parado ? `<div class="msg pesquisando"><span class="spin" aria-hidden="true"></span><div><b>O Claude está pesquisando.</b><br>Ele recebe a viagem inteira como contexto e responde em alguns minutos. Pode fechar: a resposta fica aqui, e a lupa da pendência fica verde.</div></div>` : '';
+	msgs.innerHTML = corpo + espera || '<p class="empty-field">Enviando a pergunta…</p>';
+	let estado = '';
+	if (conversa.erro) estado = `<span class="err">Não deu para perguntar: ${esc(conversa.erro)}</span>`;
+	else if (q && q.status === 'erro') estado = `<span class="err">O Claude não conseguiu responder${q.erro ? `: ${esc(q.erro)}` : ''}.</span>`;
+	else if (parado) estado = `Ainda sem resposta (pedido às ${horaDe(q.atualizadaEm)}).`;
+	else if (q && q.status === 'respondida') {
+		const ultima = (q.mensagens || []).slice().reverse().find(m => m.autor === 'claude');
+		estado = ultima && ultima.em ? `Respondida em ${dm(String(ultima.em).slice(0, 10))}, ${horaDe(ultima.em)}.` : '';
+	}
+	el.querySelector('#conversa-estado').innerHTML = estado;
+	const caixa = el.querySelector('#conversa-texto');
+	caixa.disabled = !!esperando && !parado;
+	caixa.placeholder = caixa.disabled ? 'Esperando a resposta…' : (q ? 'Continuar perguntando…' : 'O que você quer saber sobre esta pendência?');
+	el.querySelector('[data-conv="enviar"]').disabled = caixa.disabled;
+	const conf = q && S.confirmDel === 'q:' + q.id;
+	el.querySelector('#conversa-acoes').innerHTML = [
+		(parado || (q && q.status === 'erro') || (conversa.erro && !q)) ? '<button class="btn small" data-conv="de-novo">Pedir de novo</button>' : '',
+		q ? `<button class="btn small ${conf ? 'danger' : 'ghost'}" data-conv="apagar">${conf ? 'Confirmar: apagar' : 'Apagar a conversa'}</button>` : '',
+	].join('');
+	if (rolarParaOFim || perto) msgs.scrollTop = msgs.scrollHeight;
+}
+
+async function cliqueNaConversa(ev) {
+	if (ev.target.id === 'conversa') { fecharConversa(); return; }
+	const b = ev.target.closest('[data-conv]');
+	if (!b || !conversa) return;
+	const q = conversaDa(conversa.pid);
+	const acao = b.dataset.conv;
+	if (acao !== 'apagar' && S.confirmDel) { S.confirmDel = null; atualizarConversa(); }
+	if (acao === 'fechar') { fecharConversa(); return; }
+	if (acao === 'enviar') { enviarDaConversa(); return; }
+	if (acao === 'de-novo') {
+		b.disabled = true;
+		if (!q) { conversa.erro = null; abrirDeNovo(); return; }
+		const r = await chamar('PedirDeNovo', jsonAscii({ id: q.id }));
+		if (!r || !r.ok) { conversa.erro = (r && r.erro) || 'erro desconhecido'; atualizarConversa(); return; }
+		Object.assign(q, { status: 'aguardando', atualizadaEm: agoraIso(), erro: null });
+		conversa.erro = r.pedido ? null : (r.erroPedido || 'o pedido não saiu');
+		desenhar(); atualizarConversa(true); vigiarRespostas();
+		return;
+	}
+	if (acao === 'apagar' && q) {
+		const k = 'q:' + q.id;
+		if (S.confirmDel !== k) { S.confirmDel = k; atualizarConversa(); return; }
+		S.confirmDel = null;
+		if (await apagarItem('perguntas', q.id, 'Conversa apagada.')) fecharConversa();
+	}
+}
+
+function abrirDeNovo() {
+	const pid = conversa.pid;
+	fecharConversa();
+	abrirConversa(pid);
+}
+
+async function enviarDaConversa() {
+	if (!conversa) return;
+	const caixa = document.getElementById('conversa-texto');
+	const texto = (caixa.value || '').trim();
+	const q = conversaDa(conversa.pid);
+	if (!texto && q) { aviso('Escreva a pergunta.'); caixa.focus(); return; }
+	const p = S.pendencias.find(x => x.id === conversa.pid);
+	conversa.enviando = true;
+	atualizarConversa(true);
+	const ok = await enviarPergunta(q ? { id: q.id, texto } : { pendenciaId: p.id, data: p.data || null, titulo: p.texto, texto });
+	if (!conversa) return;
+	conversa.enviando = false;
+	if (ok) { caixa.value = ''; caixa.style.height = ''; }
+	atualizarConversa(true);
 }
 
 async function enviarPergunta(dados) {
-	const r = await chamar('Perguntar', jsonAscii(dados));
-	if (!r || !r.ok) { aviso(`Não deu para perguntar: ${(r && r.erro) || 'erro desconhecido'}.`); return false; }
+	let r;
+	try { r = await chamar('Perguntar', jsonAscii(dados)); } catch (e) { r = { erro: String(e && e.message || e) }; }
+	if (!r || !r.ok) {
+		const erro = (r && r.erro) || 'erro desconhecido';
+		if (conversa) conversa.erro = erro; else aviso(`Não deu para perguntar: ${erro}.`);
+		return false;
+	}
 	const agora = agoraIso();
 	const msg = { autor: 'eu', texto: dados.texto, em: agora };
 	let q = S.perguntas.find(x => x.id === r.id);
@@ -548,12 +653,19 @@ async function enviarPergunta(dados) {
 		q = { id: r.id, pendenciaId: dados.pendenciaId || null, data: dados.data || null, titulo: dados.titulo, status: 'aguardando', mensagens: [msg], criadaEm: agora, atualizadaEm: agora, erro: null };
 		S.perguntas.push(q);
 	}
-	S.expanded.add('q:' + q.id);
-	aviso(r.pedido ? 'Pergunta enviada. A resposta chega aqui em alguns minutos.' : `Pergunta guardada, mas o pedido ao Claude não saiu: ${r.erroPedido || 'erro desconhecido'}.`);
+	if (conversa) conversa.erro = r.pedido ? null : `a pergunta ficou guardada, mas o pedido ao Claude não saiu (${r.erroPedido || 'erro desconhecido'})`;
 	desenhar();
 	vigiarRespostas();
 	return true;
 }
+
+// Botão voltar do Android e Esc: fecham a janela da conversa antes de qualquer outra coisa.
+const voltarDaFolha = window.voltar;
+window.voltar = () => {
+	if (conversa) { fecharConversa(); return true; }
+	return voltarDaFolha ? voltarDaFolha() : false;
+};
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && conversa) fecharConversa(); });
 
 // Enquanto alguma pergunta espera resposta, a tela confere a cada 15 s (só com a tela visível).
 let vigia = 0;
@@ -569,8 +681,8 @@ function vigiarRespostas() {
 		const mudou = r.perguntas.length !== S.perguntas.length || r.perguntas.some(q => antes.get(q.id) !== assinatura(q));
 		const chegou = r.perguntas.find(q => q.status === 'respondida' && antes.has(q.id) && antes.get(q.id) !== assinatura(q));
 		S.perguntas = r.perguntas;
-		if (chegou) { S.expanded.add('q:' + chegou.id); aviso(`O Claude respondeu: ${chegou.titulo}`); }
-		if (mudou) desenhar();
+		if (chegou && !(conversa && conversaDa(conversa.pid) && conversaDa(conversa.pid).id === chegou.id)) aviso(`O Claude respondeu: ${chegou.titulo}`);
+		if (mudou) { desenhar(); atualizarConversa(); }
 		if (!S.perguntas.some(q => q.status === 'aguardando')) { clearInterval(vigia); vigia = 0; }
 	}, 15000);
 }
@@ -865,7 +977,6 @@ main.addEventListener('click', async ev => {
 	if (!el) return;
 	const d = el.dataset;
 	if (d.acao !== 'apagar-viagem' && S.confirmApagarViagem === 1) { S.confirmApagarViagem = 0; }
-	if (!d.apagarConversa && S.confirmDel) { S.confirmDel = null; }
 
 	if (d.expand) { S.expanded.has(d.expand) ? S.expanded.delete(d.expand) : S.expanded.add(d.expand); desenhar(); return; }
 	if (d.day !== undefined && d.day !== '') {
@@ -886,33 +997,7 @@ main.addEventListener('click', async ev => {
 		document.querySelector(`[data-expand="${CSS.escape(k)}"]`)?.scrollIntoView({ block: 'center' });
 		return;
 	}
-	if (d.perguntar) { perguntarSobre(d.perguntar); return; }
-	if (d.conversa) { const k = 'q:' + d.conversa; S.expanded.has(k) ? S.expanded.delete(k) : S.expanded.add(k); desenhar(); return; }
-	if (d.continuar) {
-		const texto = (S.rascunhos[d.continuar] || '').trim();
-		if (!texto) { aviso('Escreva a pergunta.'); document.getElementById('cl-' + d.continuar)?.focus(); return; }
-		el.disabled = true;
-		if (await enviarPergunta({ id: d.continuar, texto })) delete S.rascunhos[d.continuar];
-		desenhar();
-		return;
-	}
-	if (d.pedirDeNovo) {
-		el.disabled = true;
-		const r = await chamar('PedirDeNovo', jsonAscii({ id: d.pedirDeNovo }));
-		if (!r || !r.ok) { aviso(`Não deu para pedir: ${(r && r.erro) || 'erro desconhecido'}.`); desenhar(); return; }
-		const q = S.perguntas.find(x => x.id === d.pedirDeNovo);
-		if (q) Object.assign(q, { status: 'aguardando', atualizadaEm: agoraIso(), erro: null });
-		aviso(r.pedido ? 'Pedido de novo. A resposta chega aqui em alguns minutos.' : `O pedido ao Claude não saiu: ${r.erroPedido || 'erro desconhecido'}.`);
-		desenhar(); vigiarRespostas();
-		return;
-	}
-	if (d.apagarConversa) {
-		const k = 'q:' + d.apagarConversa;
-		if (S.confirmDel !== k) { S.confirmDel = k; desenhar(); return; }
-		S.confirmDel = null;
-		if (await apagarItem('perguntas', d.apagarConversa, 'Conversa apagada.')) S.expanded.delete(k);
-		return;
-	}
+	if (d.lupa) { abrirConversa(d.lupa); return; }
 	if (d.editarDia) { editarItem('dias', d.editarDia, d.foco); return; }
 	if (d.editar) { editarItem(d.editar, d.id); return; }
 	if (d.novo) { novoItem(d.novo); return; }
@@ -951,7 +1036,6 @@ main.addEventListener('keydown', ev => {
 });
 main.addEventListener('input', ev => {
 	const t = ev.target;
-	if (t.dataset.rascunho) { S.rascunhos[t.dataset.rascunho] = t.value; return; }
 	if (!t.dataset.bind) return;
 	const [o, k] = t.dataset.bind.split('.');
 	S[o][k] = t.value;
